@@ -1,0 +1,9 @@
+# Self-contained environment & caches (safe to delete anytime via ./cleanup.sh)
+.tools/
+.local_env/
+.venv/
+__pycache__/
+*.pyc
+data/
+outputs/
+.DS_Store

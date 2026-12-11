@@ -1,0 +1,9 @@
+torch>=2.3.0
+torchvision>=0.18.0
+compressai>=1.2.6
+lpips>=0.1.4
+matplotlib>=3.8.0
+scipy>=1.11.0
+pillow>=10.0.0
+tqdm>=4.66.0
+numpy<2.0
