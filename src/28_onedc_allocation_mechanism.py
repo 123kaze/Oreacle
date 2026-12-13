@@ -119,7 +119,7 @@ def run_dequant_only(exp, delta_map):
         d = delta_map.to(device=recovered.device, dtype=recovered.dtype)
         y_hat_mod = (q_total * d + mu_total).to(recovered.dtype)
         diag['y_hat_l2_diff'] = float((y_hat_mod.float() - recovered.float()).pow(2).mean().sqrt())
-        diag['unique_deltas'] = int(torch.unique(d).numel())
+        diag['unique_deltas'] = int(torch.unique(d.float()).numel())
         return y_hat_mod
 
     with patch.object(codec, 'decompress_four_part_prior', side_effect=patched_decompress):
@@ -266,7 +266,7 @@ def main():
         pearson_h, spearman_h = pearson_spearman(u_t.cpu().numpy(), h_trace['proxy'].cpu().numpy())
         flips = symbol_flip_stats(exp.native_trace['symbols'], sp_trace['symbols'])
         bf16_delta = sp_trace['delta'].to(torch.bfloat16)
-        unique_deltas = int(torch.unique(bf16_delta).numel())
+        unique_deltas = int(torch.unique(bf16_delta.float()).numel())
         bf16_active_frac = float((torch.exp2(u_t).to(torch.bfloat16) != 1.0).float().mean())
 
         # 4) shuffled_oracle (K draws)
