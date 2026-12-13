@@ -2,7 +2,13 @@
 # Strict local isolation: ALL Python binaries, venvs, pip/uv/torch/HF/matplotlib caches
 # stay strictly inside this project folder. Deleting this folder removes 100% of files.
 
-export PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# source 时由当前 shell 解析脚本，使用各自的脚本路径定位项目根目录。
+if [ -n "${ZSH_VERSION:-}" ]; then
+    PROJECT_ROOT="${${(%):-%x}:a:h}"
+else
+    PROJECT_ROOT="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || return 1
+fi
+export PROJECT_ROOT
 export LOCAL_ENV="${PROJECT_ROOT}/.local_env"
 
 mkdir -p "${LOCAL_ENV}/python" \
