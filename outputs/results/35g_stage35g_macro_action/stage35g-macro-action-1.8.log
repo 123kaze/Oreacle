@@ -1,0 +1,21 @@
+[INFO] using lora to Unet
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading pretrained model LPIPS from /root/autodl-tmp/diffeic-smoke/torch-cache/hub/checkpoints/LPIPS_v0.1_alex-df73285e.pth
+/root/autodl-tmp/diffeic-smoke/runtime/lib/python3.12/site-packages/pyiqa/archs/arch_util.py:55: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(model_path, map_location=torch.device('cpu'))
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=VGG16_Weights.IMAGENET1K_V1`. You can also use `weights=VGG16_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading pretrained model DISTS from /root/autodl-tmp/diffeic-smoke/torch-cache/hub/checkpoints/DISTS_weights-f5e65c96.pth
+[35G-Check] cache .bin bit-exact & ε=0.03 s=0 matches E0 (max_diff=1.86e-10) PASSED!
+[35G  1/8] 0691.png s*=+0 | 2B η=1: upd0=0.16450 e003(s0/s*)=0.16155/0.16155 e015(s0/m3/s*)=0.16145/0.16145/0.16145 e025(s0/s*)=0.16819/0.16819
+[35G  2/8] 0752.png s*=+1 | 2B η=1: upd0=0.30460 e003(s0/s*)=0.30546/0.30460 e015(s0/m3/s*)=0.31718/0.31449/0.31349 e025(s0/s*)=0.30469/0.31090
+[35G  3/8] 0215.png s*=+3 | 2B η=1: upd0=0.13344 e003(s0/s*)=0.13230/0.13315 e015(s0/m3/s*)=0.12822/0.12996/0.12928 e025(s0/s*)=0.13050/0.12825
+[35G  4/8] 0223.png s*=+1 | 2B η=1: upd0=0.26754 e003(s0/s*)=0.26536/0.26451 e015(s0/m3/s*)=0.26805/0.26084/0.26839 e025(s0/s*)=0.26400/0.26207
+[35G  5/8] 0659.png s*=+0 | 2B η=1: upd0=0.42398 e003(s0/s*)=0.42051/0.42051 e015(s0/m3/s*)=0.42280/0.42193/0.42280 e025(s0/s*)=0.43062/0.43062
+[35G  6/8] 0660.png s*=-1 | 2B η=1: upd0=0.28740 e003(s0/s*)=0.28544/0.28766 e015(s0/m3/s*)=0.28445/0.28797/0.28569 e025(s0/s*)=0.28166/0.28226
+[35G  7/8] 0280.png s*=+2 | 2B η=1: upd0=0.27270 e003(s0/s*)=0.27074/0.27152 e015(s0/m3/s*)=0.27197/0.27679/0.26946 e025(s0/s*)=0.26941/0.27912
+[35G  8/8] 0396.png s*=+4 | 2B η=1: upd0=0.12776 e003(s0/s*)=0.13055/0.13013 e015(s0/m3/s*)=0.12809/0.12557/0.12776 e025(s0/s*)=0.12674/0.12776
+STAGE 35G COMPLETE
