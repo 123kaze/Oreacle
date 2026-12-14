@@ -629,14 +629,19 @@ def run_dev_eval_35d(args, prepared, base_net, reloaded_heads, train_items, dev_
         labels.extend([f'{tag}_0', f'{tag}_2'])
 
     means = {lbl: s33.average_metric_rows([r[lbl] for r in rows]) for lbl in labels}
+    for lbl in labels:
+        if all('effective_delta_std_32_vs_upd0' in r[lbl] for r in rows):
+            means[lbl]['effective_delta_std_32_vs_upd0'] = float(
+                statistics.mean(r[lbl]['effective_delta_std_32_vs_upd0'] for r in rows)
+            )
     byte_stats = {lbl: s33.byte_error_summary(rows, lbl, args.byte_tolerance) for lbl in labels if lbl != 'native'}
     group_3seed_summary = {g: s34._aggregate_seed_group(means, byte_stats, tags) for g, tags in group_tags_map.items()}
     # 补充 20 图实测有效扰动均值到 3 种子汇总表
     for g, tags in group_tags_map.items():
         for ov in ('0', '2'):
             vals = [means[f'{t}_{ov}']['effective_delta_std_32_vs_upd0'] for t in tags]
-            group_3seed_summary[g][f'ov_{ov}']['effective_delta_std_32_vs_upd0_mean'] = float(statistics.mean(vals))
-            group_3seed_summary[g][f'ov_{ov}']['effective_delta_std_32_vs_upd0_std'] = (
+            group_3seed_summary[g][f'ov_{ov}B']['effective_delta_std_32_vs_upd0_mean'] = float(statistics.mean(vals))
+            group_3seed_summary[g][f'ov_{ov}B']['effective_delta_std_32_vs_upd0_std'] = (
                 float(statistics.stdev(vals)) if len(vals) > 1 else 0.0
             )
 
