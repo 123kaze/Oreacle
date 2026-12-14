@@ -1,0 +1,383 @@
+[INFO] using lora to Unet
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading pretrained model LPIPS from /root/autodl-tmp/diffeic-smoke/torch-cache/hub/checkpoints/LPIPS_v0.1_alex-df73285e.pth
+/root/autodl-tmp/diffeic-smoke/runtime/lib/python3.12/site-packages/pyiqa/archs/arch_util.py:55: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(model_path, map_location=torch.device('cpu'))
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=VGG16_Weights.IMAGENET1K_V1`. You can also use `weights=VGG16_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading pretrained model DISTS from /root/autodl-tmp/diffeic-smoke/torch-cache/hub/checkpoints/DISTS_weights-f5e65c96.pth
+[35E-Check] .bin bit-exact cache check (base + non-zero hit=True/False) & E0 spot-check (diff=4.66e-11) PASSED!
+[35E  1/8] 0691.png s*=+0 r(E0,E3)=+0.324 | 2B topk8_eta050: upd0=0.16450 E0=0.16209 E1=0.16209 E2=0.16209 E3=0.15830 randE3=0.15969
+[35E  2/8] 0752.png s*=+1 r(E0,E3)=+0.216 | 2B topk8_eta050: upd0=0.30460 E0=0.30953 E1=0.30953 E2=0.30460 E3=0.30460 randE3=0.30460
+[35E  3/8] 0215.png s*=+3 r(E0,E3)=+0.112 | 2B topk8_eta050: upd0=0.13344 E0=0.13115 E1=0.13405 E2=0.12774 E3=0.13308 randE3=0.13320
+[35E  4/8] 0223.png s*=+1 r(E0,E3)=+0.471 | 2B topk8_eta050: upd0=0.26754 E0=0.26472 E1=0.26472 E2=0.26483 E3=0.26250 randE3=0.26524
+[35E  5/8] 0659.png s*=+0 r(E0,E3)=+0.384 | 2B topk8_eta050: upd0=0.42398 E0=0.42525 E1=0.42041 E2=0.42041 E3=0.42993 randE3=0.42386
+[35E  6/8] 0660.png s*=-1 r(E0,E3)=+0.271 | 2B topk8_eta050: upd0=0.28740 E0=0.28725 E1=0.28728 E2=0.29133 E3=0.29133 randE3=0.29293
+[35E  7/8] 0280.png s*=+2 r(E0,E3)=-0.621 | 2B topk8_eta050: upd0=0.27270 E0=0.27314 E1=0.27044 E2=0.27322 E3=0.27322 randE3=0.27197
+[35E  8/8] 0396.png s*=+4 r(E0,E3)=+0.227 | 2B topk8_eta050: upd0=0.12776 E0=0.13186 E1=0.12860 E2=0.12706 E3=0.12724 randE3=0.12988
+[35E ALIGNMENT SUMMARY] {
+  "E0_vs_E1": {
+    "n_images": 8,
+    "n_cells": 128,
+    "n_actions": 256,
+    "action_pearson_pooled": 0.9894116653025491,
+    "action_pearson_pooled_degenerate": false,
+    "action_spearman_pooled": 0.98607733463035,
+    "action_spearman_pooled_degenerate": false,
+    "action_pearson_per_img": {
+      "mean": 0.9797497951533639,
+      "std": 0.030800700392263947,
+      "min": 0.9058542039826326,
+      "max": 0.9972608422579259,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "action_spearman_per_img": {
+      "mean": 0.9762646627565982,
+      "std": 0.026641084249320088,
+      "min": 0.9142228739002932,
+      "max": 0.9967008797653958,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "diff_pearson_pooled": 0.9924006962919624,
+    "diff_pearson_pooled_degenerate": false,
+    "diff_spearman_pooled": 0.9913877952755905,
+    "diff_spearman_pooled_degenerate": false,
+    "diff_pearson_per_img": {
+      "mean": 0.9529198005457122,
+      "std": 0.065864916976975,
+      "min": 0.80596769561994,
+      "max": 0.9962165038577812,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "diff_spearman_per_img": {
+      "mean": 0.9393382352941176,
+      "std": 0.05666060249796613,
+      "min": 0.8588235294117647,
+      "max": 0.9941176470588234,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "pos_neg_sign_agreement": 0.93359375,
+    "pos_set_jaccard": 0.8903225806451613,
+    "pos_confusion": {
+      "both_pos": 138,
+      "a_pos_b_nonpos": 16,
+      "a_nonpos_b_pos": 1,
+      "both_nonpos": 101
+    },
+    "best_action_3way_agreement": 0.953125,
+    "direction_2way_agreement_nontied": 0.9921875,
+    "n_nontied_2way": 128,
+    "topk_overlap_k4": 0.875,
+    "topk_jaccard_k4": 0.8770833333333333,
+    "topk_overlap_k8": 0.78125,
+    "topk_jaccard_k8": 0.84375
+  },
+  "E1_vs_E2": {
+    "n_images": 8,
+    "n_cells": 128,
+    "n_actions": 256,
+    "action_pearson_pooled": -0.11424290262973823,
+    "action_pearson_pooled_degenerate": false,
+    "action_spearman_pooled": -0.007661221103227282,
+    "action_spearman_pooled_degenerate": false,
+    "action_pearson_per_img": {
+      "mean": 0.28330389697548974,
+      "std": 0.530636262462497,
+      "min": -0.39336138937648174,
+      "max": 1.0,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "action_spearman_per_img": {
+      "mean": 0.2635172287390029,
+      "std": 0.5393336817945963,
+      "min": -0.40945747800586507,
+      "max": 1.0,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "diff_pearson_pooled": -0.16677794527362932,
+    "diff_pearson_pooled_degenerate": false,
+    "diff_spearman_pooled": -0.05944996337667094,
+    "diff_spearman_pooled_degenerate": false,
+    "diff_pearson_per_img": {
+      "mean": 0.41381714727645724,
+      "std": 0.4036798310416218,
+      "min": -0.13691558861366415,
+      "max": 1.0,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "diff_spearman_per_img": {
+      "mean": 0.4540441176470588,
+      "std": 0.38380441209353194,
+      "min": -0.10588235294117648,
+      "max": 1.0,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "pos_neg_sign_agreement": 0.578125,
+    "pos_set_jaccard": 0.425531914893617,
+    "pos_confusion": {
+      "both_pos": 80,
+      "a_pos_b_nonpos": 59,
+      "a_nonpos_b_pos": 49,
+      "both_nonpos": 68
+    },
+    "best_action_3way_agreement": 0.484375,
+    "direction_2way_agreement_nontied": 0.609375,
+    "n_nontied_2way": 128,
+    "topk_overlap_k4": 0.375,
+    "topk_jaccard_k4": 0.34523809523809523,
+    "topk_overlap_k8": 0.453125,
+    "topk_jaccard_k8": 0.450247668997669
+  },
+  "E2_vs_E3": {
+    "n_images": 8,
+    "n_cells": 128,
+    "n_actions": 256,
+    "action_pearson_pooled": 0.8557155577874056,
+    "action_pearson_pooled_degenerate": false,
+    "action_spearman_pooled": 0.8802679388876171,
+    "action_spearman_pooled_degenerate": false,
+    "action_pearson_per_img": {
+      "mean": 0.6356634278839317,
+      "std": 0.2787335803131925,
+      "min": 0.3040058145743047,
+      "max": 1.0,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "action_spearman_per_img": {
+      "mean": 0.720399560117302,
+      "std": 0.2549105693197438,
+      "min": 0.2631964809384164,
+      "max": 1.0,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "diff_pearson_pooled": 0.7225027226918299,
+    "diff_pearson_pooled_degenerate": false,
+    "diff_spearman_pooled": 0.7273679271195751,
+    "diff_spearman_pooled_degenerate": false,
+    "diff_pearson_per_img": {
+      "mean": 0.6143655990311971,
+      "std": 0.30621740951743004,
+      "min": 0.2096540435786711,
+      "max": 1.0,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "diff_spearman_per_img": {
+      "mean": 0.5908088235294118,
+      "std": 0.27529895447521374,
+      "min": 0.27941176470588236,
+      "max": 1.0,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "pos_neg_sign_agreement": 0.9453125,
+    "pos_set_jaccard": 0.8955223880597015,
+    "pos_confusion": {
+      "both_pos": 120,
+      "a_pos_b_nonpos": 9,
+      "a_nonpos_b_pos": 5,
+      "both_nonpos": 122
+    },
+    "best_action_3way_agreement": 0.84375,
+    "direction_2way_agreement_nontied": 0.8359375,
+    "n_nontied_2way": 128,
+    "topk_overlap_k4": 0.59375,
+    "topk_jaccard_k4": 0.65,
+    "topk_overlap_k8": 0.640625,
+    "topk_jaccard_k8": 0.7544143356643357
+  },
+  "E0_vs_E2": {
+    "n_images": 8,
+    "n_cells": 128,
+    "n_actions": 256,
+    "action_pearson_pooled": -0.12814557408904284,
+    "action_pearson_pooled_degenerate": false,
+    "action_spearman_pooled": -0.04156342984664682,
+    "action_spearman_pooled_degenerate": false,
+    "action_pearson_per_img": {
+      "mean": 0.2759192937961669,
+      "std": 0.5155599902066275,
+      "min": -0.3937125367266333,
+      "max": 0.9972608422579259,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "action_spearman_per_img": {
+      "mean": 0.2542613636363636,
+      "std": 0.5227995730050169,
+      "min": -0.405425219941349,
+      "max": 0.9967008797653958,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "diff_pearson_pooled": -0.1666147083736167,
+    "diff_pearson_pooled_degenerate": false,
+    "diff_spearman_pooled": -0.04458318073612891,
+    "diff_spearman_pooled_degenerate": false,
+    "diff_pearson_per_img": {
+      "mean": 0.43356082623044995,
+      "std": 0.391002113857551,
+      "min": -0.11249085170085929,
+      "max": 0.9962165038577813,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "diff_spearman_per_img": {
+      "mean": 0.4518382352941176,
+      "std": 0.3422467185552534,
+      "min": -0.049999999999999996,
+      "max": 0.9852941176470588,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "pos_neg_sign_agreement": 0.52734375,
+    "pos_set_jaccard": 0.400990099009901,
+    "pos_confusion": {
+      "both_pos": 81,
+      "a_pos_b_nonpos": 73,
+      "a_nonpos_b_pos": 48,
+      "both_nonpos": 54
+    },
+    "best_action_3way_agreement": 0.453125,
+    "direction_2way_agreement_nontied": 0.6015625,
+    "n_nontied_2way": 128,
+    "topk_overlap_k4": 0.40625,
+    "topk_jaccard_k4": 0.33482142857142855,
+    "topk_overlap_k8": 0.484375,
+    "topk_jaccard_k8": 0.4474431818181818
+  },
+  "E0_vs_E3": {
+    "n_images": 8,
+    "n_cells": 128,
+    "n_actions": 256,
+    "action_pearson_pooled": -0.2129547689617662,
+    "action_pearson_pooled_degenerate": false,
+    "action_spearman_pooled": -0.09042615587090866,
+    "action_spearman_pooled_degenerate": false,
+    "action_pearson_per_img": {
+      "mean": 0.17323504998903694,
+      "std": 0.3391213078724064,
+      "min": -0.6209060811233212,
+      "max": 0.4713737660309129,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "action_spearman_per_img": {
+      "mean": 0.19203629032258063,
+      "std": 0.36303869018647905,
+      "min": -0.5615835777126098,
+      "max": 0.7045454545454545,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "diff_pearson_pooled": -0.3436841771485284,
+    "diff_pearson_pooled_degenerate": false,
+    "diff_spearman_pooled": -0.10423342794360006,
+    "diff_spearman_pooled_degenerate": false,
+    "diff_pearson_per_img": {
+      "mean": 0.17502156523208234,
+      "std": 0.23477957659976084,
+      "min": -0.1405539303076842,
+      "max": 0.5528555418587573,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "diff_spearman_per_img": {
+      "mean": 0.20073529411764707,
+      "std": 0.26249190840340486,
+      "min": -0.25,
+      "max": 0.5764705882352941,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "pos_neg_sign_agreement": 0.51953125,
+    "pos_set_jaccard": 0.3880597014925373,
+    "pos_confusion": {
+      "both_pos": 78,
+      "a_pos_b_nonpos": 76,
+      "a_nonpos_b_pos": 47,
+      "both_nonpos": 55
+    },
+    "best_action_3way_agreement": 0.40625,
+    "direction_2way_agreement_nontied": 0.5625,
+    "n_nontied_2way": 128,
+    "topk_overlap_k4": 0.3125,
+    "topk_jaccard_k4": 0.20535714285714285,
+    "topk_overlap_k8": 0.390625,
+    "topk_jaccard_k8": 0.31322115384615384
+  },
+  "E1_vs_E3": {
+    "n_images": 8,
+    "n_cells": 128,
+    "n_actions": 256,
+    "action_pearson_pooled": -0.18703710522406036,
+    "action_pearson_pooled_degenerate": false,
+    "action_spearman_pooled": -0.051142280842297994,
+    "action_spearman_pooled_degenerate": false,
+    "action_pearson_per_img": {
+      "mean": 0.1629672930774365,
+      "std": 0.3454608239973154,
+      "min": -0.6123274467319711,
+      "max": 0.4654652957976107,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "action_spearman_per_img": {
+      "mean": 0.18351356304985336,
+      "std": 0.37177286126518344,
+      "min": -0.5465542521994133,
+      "max": 0.7126099706744867,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "diff_pearson_pooled": -0.3404775288297522,
+    "diff_pearson_pooled_degenerate": false,
+    "diff_spearman_pooled": -0.11666819263871084,
+    "diff_spearman_pooled_degenerate": false,
+    "diff_pearson_per_img": {
+      "mean": 0.13948403968910156,
+      "std": 0.18347116488711274,
+      "min": -0.16039836993761195,
+      "max": 0.3710256418283139,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "diff_spearman_per_img": {
+      "mean": 0.19779411764705881,
+      "std": 0.24119568482592216,
+      "min": -0.15588235294117647,
+      "max": 0.4588235294117647,
+      "n_valid": 8,
+      "n_degenerate": 0
+    },
+    "pos_neg_sign_agreement": 0.5703125,
+    "pos_set_jaccard": 0.4117647058823529,
+    "pos_confusion": {
+      "both_pos": 77,
+      "a_pos_b_nonpos": 62,
+      "a_nonpos_b_pos": 48,
+      "both_nonpos": 69
+    },
+    "best_action_3way_agreement": 0.4296875,
+    "direction_2way_agreement_nontied": 0.5546875,
+    "n_nontied_2way": 128,
+    "topk_overlap_k4": 0.28125,
+    "topk_jaccard_k4": 0.19285714285714284,
+    "topk_overlap_k8": 0.375,
+    "topk_jaccard_k8": 0.31009615384615385
+  }
+}
+STAGE 35E COMPLETE
