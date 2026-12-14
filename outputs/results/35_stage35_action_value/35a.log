@@ -1,0 +1,35 @@
+[INFO] using lora to Unet
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading pretrained model LPIPS from /root/autodl-tmp/diffeic-smoke/torch-cache/hub/checkpoints/LPIPS_v0.1_alex-df73285e.pth
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=VGG16_Weights.IMAGENET1K_V1`. You can also use `weights=VGG16_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading pretrained model DISTS from /root/autodl-tmp/diffeic-smoke/torch-cache/hub/checkpoints/DISTS_weights-f5e65c96.pth
+[35A selection 1/16] 0691.png zero_exact=0B+2B
+[35A selection 2/16] 0752.png zero_exact=0B+2B
+[35A selection 3/16] 0215.png zero_exact=0B+2B
+[35A selection 4/16] 0223.png zero_exact=0B+2B
+[35A selection 5/16] 0659.png zero_exact=0B+2B
+[35A selection 6/16] 0660.png zero_exact=0B+2B
+[35A selection 7/16] 0280.png zero_exact=0B+2B
+[35A selection 8/16] 0396.png zero_exact=0B+2B
+[35A selection 9/16] 0742.png zero_exact=0B+2B
+[35A selection 10/16] 0422.png zero_exact=0B+2B
+[35A selection 11/16] 0548.png zero_exact=0B+2B
+[35A selection 12/16] 0298.png zero_exact=0B+2B
+[35A selection 13/16] 0777.png zero_exact=0B+2B
+[35A selection 14/16] 0308.png zero_exact=0B+2B
+[35A selection 15/16] 0600.png zero_exact=0B+2B
+[35A selection 16/16] 0315.png zero_exact=0B+2B
+[35A confirmation 1/8] 0409.png zero_exact=0B+2B
+[35A confirmation 2/8] 0283.png zero_exact=0B+2B
+[35A confirmation 3/8] 0547.png zero_exact=0B+2B
+[35A confirmation 4/8] 0312.png zero_exact=0B+2B
+[35A confirmation 5/8] 0539.png zero_exact=0B+2B
+[35A confirmation 6/8] 0380.png zero_exact=0B+2B
+[35A confirmation 7/8] 0317.png zero_exact=0B+2B
+[35A confirmation 8/8] 0587.png zero_exact=0B+2B
+[35A GATE] passed=True selected=ora_topk16_eta050 smoke=False
+STAGE 35A COMPLETE gate=True

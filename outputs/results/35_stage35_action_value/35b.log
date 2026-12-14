@@ -1,0 +1,18 @@
+[INFO] using lora to Unet
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading pretrained model LPIPS from /root/autodl-tmp/diffeic-smoke/torch-cache/hub/checkpoints/LPIPS_v0.1_alex-df73285e.pth
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=VGG16_Weights.IMAGENET1K_V1`. You can also use `weights=VGG16_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading pretrained model DISTS from /root/autodl-tmp/diffeic-smoke/torch-cache/hub/checkpoints/DISTS_weights-f5e65c96.pth
+[35B-OOF M0] top_cands=[10, 20, 35] best_sup_loss=1.53e-03 | map_R2=-0.1134 map_cos=+0.0304
+[35B-OOF M1] top_cands=[10, 20, 35] best_sup_loss=0.8114 | R2=-0.0232 pearson=+0.1214 spearman=+0.1108 rankAcc=0.539 posHit=0.562
+[35B-OOF M2] top_cands=[10, 20, 35] best_sup_loss=1.53e-03 | map_R2=-0.1128 map_cos=+0.0220
+[35B-OOF M3] top_cands=[10, 20, 35] best_sup_loss=0.8047 | R2=-0.0063 pearson=+0.1360 spearman=+0.1263 rankAcc=0.535 posHit=0.578
+[35B-RDSelect M0] base_RD=0.31327 | st10=0.31264 st20=0.31461 st35=0.31343 => LOCKED step=10
+[35B-RDSelect M1] base_RD=0.31327 | st10=0.31306 st20=0.31276 st35=0.31345 => LOCKED step=20
+[35B-RDSelect M2] base_RD=0.31327 | st10=0.31291 st20=0.31100 st35=0.31347 => LOCKED step=20
+[35B-RDSelect M3] base_RD=0.31327 | st10=0.31280 st20=0.31370 st35=0.31215 => LOCKED step=35
+STAGE 35B COMPLETE

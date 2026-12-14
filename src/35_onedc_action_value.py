@@ -641,7 +641,7 @@ def oracle_split(args, prepared, items, policies, folder, base_net):
             teacher = f'teacher_fd64_ls_{ov}'
             row[teacher], _ = s33.measure_compact_with_trace(
                 args, exp, teacher, 'oracle', s32.expand8(it['u_teacher_ls'].to(device)), ov)
-        if args.smoke and i == 0 and folder.name == 'selection':
+        if args.smoke and i == 0:
             verify_smoke_reload(args, prepared, exp, it, base_net, policies['ora_topk16_eta050'])
         for name, cfg in policies.items():
             du = action_values_to_delta_u(it['v_minus'].to(device), it['v_plus'].to(device), eps=args.fd_eps, **cfg)

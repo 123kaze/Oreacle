@@ -1,0 +1,2947 @@
+{
+  "teacher_only": false,
+  "teacher_manifest": {
+    "n_samples": 16,
+    "teacher_start": "warm",
+    "fd_eps": 0.03,
+    "capture_actions": true,
+    "checkpoint_lambda": 1.8,
+    "weights": {
+      "lpips": 1.0,
+      "dists": 1.0,
+      "rate": 1.8
+    },
+    "means": {
+      "native": {
+        "actual_bytes": 1534.625,
+        "y_bytes": 1406.625,
+        "byte_error": 0.0,
+        "lpips": 0.08439331687986851,
+        "dists": 0.09047801420092583,
+        "ms_ssim": 0.8887184299528599,
+        "psnr_db": 26.178470154683488,
+        "rd_stream_y": 0.25213955007493494,
+        "rd_stream_total": 0.259170800074935
+      },
+      "uniform_2": {
+        "actual_bytes": 1536.625,
+        "y_bytes": 1406.625,
+        "byte_error": 2.0,
+        "lpips": 0.08439331687986851,
+        "dists": 0.09047801420092583,
+        "ms_ssim": 0.8887184299528599,
+        "psnr_db": 26.178470154683488,
+        "rd_stream_y": 0.25213955007493494,
+        "rd_stream_total": 0.25928066335618494,
+        "effective_std": 0.0,
+        "levels": 1.0,
+        "active": 0.0,
+        "symbol_change": 0.0
+      },
+      "base_start_2": {
+        "actual_bytes": 1535.0625,
+        "y_bytes": 1405.0625,
+        "byte_error": 0.4375,
+        "lpips": 0.08385186525993049,
+        "dists": 0.08977106586098671,
+        "ms_ssim": 0.888743232935667,
+        "psnr_db": 26.187504795564116,
+        "rd_stream_y": 0.25080531942658124,
+        "rd_stream_total": 0.25794643270783124,
+        "effective_std": 0.03203509049490094,
+        "levels": 20.125,
+        "active": 0.88330078125,
+        "symbol_change": 0.003908634185791016
+      },
+      "teacher_fd64_fixed_2": {
+        "actual_bytes": 1535.375,
+        "y_bytes": 1405.375,
+        "byte_error": 0.75,
+        "lpips": 0.08396573306526989,
+        "dists": 0.08863557502627373,
+        "ms_ssim": 0.8888356126844883,
+        "psnr_db": 26.22510520243534,
+        "rd_stream_y": 0.249800862534903,
+        "rd_stream_total": 0.25694197581615297,
+        "effective_std": 0.04120203386992216,
+        "levels": 29.0625,
+        "active": 0.91204833984375,
+        "symbol_change": 0.00463104248046875
+      },
+      "teacher_fd64_ls_2": {
+        "actual_bytes": 1533.6875,
+        "y_bytes": 1403.6875,
+        "byte_error": -0.9375,
+        "lpips": 0.08305409678723663,
+        "dists": 0.08601304888725281,
+        "ms_ssim": 0.888911459594965,
+        "psnr_db": 26.176933020746908,
+        "rd_stream_y": 0.24617400297429412,
+        "rd_stream_total": 0.25331511625554415,
+        "effective_std": 0.039566234685480595,
+        "levels": 27.1875,
+        "active": 0.9022216796875,
+        "symbol_change": 0.004498481750488281
+      }
+    },
+    "teacher_ls_improved_over_base_count": 15,
+    "mean_best_ls_std": 0.019375,
+    "prior_meta_sample0": {
+      "scale_min": 0.11,
+      "scale_max": 64.0,
+      "raw_scale_min": -1.15625,
+      "raw_scale_max": 8.875,
+      "raw_scale_nonpos_frac": 0.092041015625,
+      "raw_scale_below_min_frac": 0.9017562866210938,
+      "sigma0_mean": 0.12287770211696625,
+      "sigma0_std": 0.07882529497146606,
+      "latent_shape": [
+        1,
+        128,
+        32,
+        32
+      ],
+      "uses_quantized_z_hat": true,
+      "causal_verified": true
+    },
+    "free_grid64_n1": {
+      "image": "train_00_0691.png",
+      "steps": 4,
+      "base_start_2B": {
+        "y_bytes": 1136,
+        "z_bytes": 112,
+        "native_header_bytes": 16,
+        "allocation_header_bytes": 2,
+        "header_bytes": 18,
+        "actual_bytes": 1266,
+        "bpp": 0.03863525390625,
+        "byte_error": 2,
+        "psnr_db": 35.73629034911276,
+        "lpips": 0.025621861219406128,
+        "dists": 0.0693364143371582,
+        "ms_ssim": 0.9807233810424805,
+        "scale_q8": 0,
+        "overhead": 2,
+        "trials": 14,
+        "roundtrip_exact": true,
+        "effective_std": 0.05501115694642067,
+        "levels": 35,
+        "active": 0.92578125,
+        "symbol_change": 0.0043487548828125,
+        "rd_stream_y": 0.15736061930656434,
+        "rd_stream_total": 0.16450173258781434
+      },
+      "teacher_fd64_ls_2B": {
+        "y_bytes": 1134,
+        "z_bytes": 112,
+        "native_header_bytes": 16,
+        "allocation_header_bytes": 2,
+        "header_bytes": 18,
+        "actual_bytes": 1264,
+        "bpp": 0.03857421875,
+        "byte_error": 0,
+        "psnr_db": 35.784489774847,
+        "lpips": 0.024763401597738266,
+        "dists": 0.06274986267089844,
+        "ms_ssim": 0.9807273745536804,
+        "scale_q8": 1,
+        "overhead": 2,
+        "trials": 8,
+        "roundtrip_exact": true,
+        "effective_std": 0.0545731745660305,
+        "levels": 34,
+        "active": 0.935546875,
+        "symbol_change": 0.004547119140625,
+        "rd_stream_y": 0.1498057447373867,
+        "rd_stream_total": 0.15694685801863673
+      },
+      "free_grid64_2B": {
+        "y_bytes": 1134,
+        "z_bytes": 112,
+        "native_header_bytes": 16,
+        "allocation_header_bytes": 2,
+        "header_bytes": 18,
+        "actual_bytes": 1264,
+        "bpp": 0.03857421875,
+        "byte_error": 0,
+        "psnr_db": 35.784489774847,
+        "lpips": 0.024763401597738266,
+        "dists": 0.06274986267089844,
+        "ms_ssim": 0.9807273745536804,
+        "scale_q8": 1,
+        "overhead": 2,
+        "trials": 8,
+        "roundtrip_exact": true,
+        "effective_std": 0.0545731745660305,
+        "levels": 34,
+        "active": 0.935546875,
+        "symbol_change": 0.004547119140625,
+        "rd_stream_y": 0.1498057447373867,
+        "rd_stream_total": 0.15694685801863673
+      },
+      "map_stats": {
+        "std_8x8": 0.06065832078456879,
+        "std_32x32": 0.054522428661584854,
+        "tv_32x32": 0.01589021645486355,
+        "neighbor_corr_32x32": 0.9814437031745911,
+        "min_32x32": -0.1238991916179657,
+        "max_32x32": 0.13471221923828125,
+        "bf16_active_frac": 0.951171875
+      },
+      "symbol_flips_vs_teacher_ls": {
+        "symbol_agreement": 1.0,
+        "teacher_flip_rate": 0.004547119140625,
+        "student_flip_rate": 0.004547119140625,
+        "teacher_flip_count": 596,
+        "student_flip_count": 596,
+        "loc_flip_precision": 1.0,
+        "loc_flip_recall": 1.0,
+        "flip_precision": 1.0,
+        "flip_recall": 1.0,
+        "flip_f1": 1.0
+      },
+      "history": [
+        {
+          "step": 0,
+          "hard_total": 0.15640789605677127,
+          "hard_lpips": 0.0255670677870512,
+          "hard_dists": 0.06885790824890137,
+          "hard_rate": 0.034434955567121506,
+          "u_std_32": 0.054805196821689606
+        },
+        {
+          "step": 1,
+          "accepted_step_std": 0.005,
+          "hard_total": 0.15186324641108512,
+          "hard_lpips": 0.025121282786130905,
+          "hard_dists": 0.06465649604797363,
+          "hard_rate": 0.034491926431655884,
+          "u_std_32": 0.054522428661584854
+        },
+        {
+          "step": 2,
+          "accepted_step_std": 0.0,
+          "hard_total": 0.15186324641108512,
+          "hard_lpips": 0.025121282786130905,
+          "hard_dists": 0.06465649604797363,
+          "hard_rate": 0.034491926431655884,
+          "u_std_32": 0.054522428661584854
+        }
+      ]
+    },
+    "files": [
+      "00_0691.pt",
+      "01_0752.pt",
+      "02_0215.pt",
+      "03_0223.pt",
+      "04_0659.pt",
+      "05_0660.pt",
+      "06_0280.pt",
+      "07_0396.pt",
+      "08_0742.pt",
+      "09_0422.pt",
+      "10_0548.pt",
+      "11_0298.pt",
+      "12_0777.pt",
+      "13_0308.pt",
+      "14_0600.pt",
+      "15_0315.pt"
+    ]
+  },
+  "overfit": {
+    "n1": {
+      "n": 1,
+      "native_mean": {
+        "actual_bytes": 1264.0,
+        "y_bytes": 1136.0,
+        "byte_error": 0.0,
+        "lpips": 0.024381807073950768,
+        "dists": 0.07549077272415161,
+        "ms_ssim": 0.981032133102417,
+        "psnr_db": 35.97234123180391,
+        "rd_stream_y": 0.16227492354810238,
+        "rd_stream_total": 0.1693061735481024
+      },
+      "uniform_2_mean": {
+        "actual_bytes": 1266.0,
+        "y_bytes": 1136.0,
+        "byte_error": 2.0,
+        "lpips": 0.024381807073950768,
+        "dists": 0.07549077272415161,
+        "ms_ssim": 0.981032133102417,
+        "psnr_db": 35.97234123180391,
+        "rd_stream_y": 0.16227492354810238,
+        "rd_stream_total": 0.16941603682935238,
+        "effective_std": 0.0,
+        "levels": 1.0,
+        "active": 0.0,
+        "symbol_change": 0.0
+      },
+      "base_start_2_mean": {
+        "actual_bytes": 1266.0,
+        "y_bytes": 1136.0,
+        "byte_error": 2.0,
+        "lpips": 0.025621861219406128,
+        "dists": 0.0693364143371582,
+        "ms_ssim": 0.9807233810424805,
+        "psnr_db": 35.73629034911276,
+        "rd_stream_y": 0.15736061930656434,
+        "rd_stream_total": 0.16450173258781434,
+        "effective_std": 0.05501115694642067,
+        "levels": 35.0,
+        "active": 0.92578125,
+        "symbol_change": 0.0043487548828125
+      },
+      "teacher_fd64_fixed_2_mean": {
+        "actual_bytes": 1264.0,
+        "y_bytes": 1134.0,
+        "byte_error": 0.0,
+        "lpips": 0.02446778118610382,
+        "dists": 0.07485896348953247,
+        "ms_ssim": 0.9806997776031494,
+        "psnr_db": 35.41795974289409,
+        "rd_stream_y": 0.16161922514438629,
+        "rd_stream_total": 0.1687603384256363,
+        "effective_std": 0.05793674662709236,
+        "levels": 35.0,
+        "active": 0.9462890625,
+        "symbol_change": 0.00426483154296875
+      },
+      "teacher_fd64_ls_2_mean": {
+        "actual_bytes": 1264.0,
+        "y_bytes": 1134.0,
+        "byte_error": 0.0,
+        "lpips": 0.024763401597738266,
+        "dists": 0.06274986267089844,
+        "ms_ssim": 0.9807273745536804,
+        "psnr_db": 35.784489774847,
+        "rd_stream_y": 0.1498057447373867,
+        "rd_stream_total": 0.15694685801863673,
+        "effective_std": 0.0545731745660305,
+        "levels": 34.0,
+        "active": 0.935546875,
+        "symbol_change": 0.004547119140625
+      },
+      "sup_w32": {
+        "fit": {
+          "r2_8x8": 0.9999999999778251,
+          "cos_8x8": 1.0,
+          "mse_8x8": 8.159100429788388e-14,
+          "mse_32x32": 4.4457557616837604e-14,
+          "parameters": 13953,
+          "width": 32,
+          "train_curve": [
+            {
+              "step": 1,
+              "mse_loss": 0.003679431974887848,
+              "r2_8x8": 0.31519036843544024,
+              "cos_8x8": 0.7756145000457764
+            },
+            {
+              "step": 100,
+              "mse_loss": 1.5673574438324067e-08,
+              "r2_8x8": 0.9999978655940541,
+              "cos_8x8": 0.9999991059303284
+            },
+            {
+              "step": 200,
+              "mse_loss": 9.092931485890632e-13,
+              "r2_8x8": 0.9999999997544393,
+              "cos_8x8": 0.9999999403953552
+            },
+            {
+              "step": 300,
+              "mse_loss": 1.4568003921244799e-12,
+              "r2_8x8": 0.9999999998368113,
+              "cos_8x8": 1.0000001192092896
+            },
+            {
+              "step": 400,
+              "mse_loss": 1.6929970066918015e-13,
+              "r2_8x8": 0.9999999999778251,
+              "cos_8x8": 1.0
+            }
+          ]
+        },
+        "train_stream_2B": {
+          "actual_bytes": 1264.0,
+          "y_bytes": 1134.0,
+          "byte_error": 0.0,
+          "lpips": 0.024763401597738266,
+          "dists": 0.06274986267089844,
+          "ms_ssim": 0.9807273745536804,
+          "psnr_db": 35.784489774847,
+          "rd_stream_y": 0.1498057447373867,
+          "rd_stream_total": 0.15694685801863673,
+          "effective_std": 0.0545731745660305,
+          "levels": 34.0,
+          "active": 0.935546875,
+          "symbol_change": 0.004547119140625
+        },
+        "byte_error_summary": {
+          "overhead_included": true,
+          "n_total": 1,
+          "mean_actual_bytes": 1264.0,
+          "mean_native_bytes": 1264.0,
+          "mean_byte_err": 0.0,
+          "mean_abs_byte_err": 0.0,
+          "max_abs_byte_err": 0,
+          "n_exact": 1,
+          "n_over": 0,
+          "n_under": 0,
+          "n_within_tol": 1,
+          "byte_tolerance": 8
+        },
+        "symbol_flips": {
+          "symbol_agreement": 1.0,
+          "teacher_flip_rate": 0.004547119140625,
+          "student_flip_rate": 0.004547119140625,
+          "teacher_flip_count": 596.0,
+          "student_flip_count": 596.0,
+          "loc_flip_precision": 1.0,
+          "loc_flip_recall": 1.0,
+          "flip_precision": 1.0,
+          "flip_recall": 1.0,
+          "flip_f1": 1.0,
+          "rd_gap_vs_teacher": 0.0
+        },
+        "hz_roundtrip_verified": true
+      },
+      "sup_w64": {
+        "fit": {
+          "r2_8x8": 0.999999999804158,
+          "cos_8x8": 0.9999999403953552,
+          "mse_8x8": 7.20587489417418e-13,
+          "mse_32x32": 3.896026838819122e-13,
+          "parameters": 46081,
+          "width": 64,
+          "train_curve": [
+            {
+              "step": 1,
+              "mse_loss": 0.003679431974887848,
+              "r2_8x8": 0.6770109738379451,
+              "cos_8x8": 0.8849676251411438
+            },
+            {
+              "step": 100,
+              "mse_loss": 9.939700618133429e-08,
+              "r2_8x8": 0.9999739610732075,
+              "cos_8x8": 0.9999955892562866
+            },
+            {
+              "step": 200,
+              "mse_loss": 9.370356920945788e-12,
+              "r2_8x8": 0.9999999937204405,
+              "cos_8x8": 1.0000001192092896
+            },
+            {
+              "step": 300,
+              "mse_loss": 3.409689631334034e-12,
+              "r2_8x8": 0.9999999990419701,
+              "cos_8x8": 1.0
+            },
+            {
+              "step": 400,
+              "mse_loss": 7.230409305135355e-13,
+              "r2_8x8": 0.999999999804158,
+              "cos_8x8": 0.9999999403953552
+            }
+          ]
+        },
+        "train_stream_2B": {
+          "actual_bytes": 1264.0,
+          "y_bytes": 1134.0,
+          "byte_error": 0.0,
+          "lpips": 0.024763401597738266,
+          "dists": 0.06274986267089844,
+          "ms_ssim": 0.9807273745536804,
+          "psnr_db": 35.784489774847,
+          "rd_stream_y": 0.1498057447373867,
+          "rd_stream_total": 0.15694685801863673,
+          "effective_std": 0.0545731745660305,
+          "levels": 34.0,
+          "active": 0.935546875,
+          "symbol_change": 0.004547119140625
+        },
+        "byte_error_summary": {
+          "overhead_included": true,
+          "n_total": 1,
+          "mean_actual_bytes": 1264.0,
+          "mean_native_bytes": 1264.0,
+          "mean_byte_err": 0.0,
+          "mean_abs_byte_err": 0.0,
+          "max_abs_byte_err": 0,
+          "n_exact": 1,
+          "n_over": 0,
+          "n_under": 0,
+          "n_within_tol": 1,
+          "byte_tolerance": 8
+        },
+        "symbol_flips": {
+          "symbol_agreement": 1.0,
+          "teacher_flip_rate": 0.004547119140625,
+          "student_flip_rate": 0.004547119140625,
+          "teacher_flip_count": 596.0,
+          "student_flip_count": 596.0,
+          "loc_flip_precision": 1.0,
+          "loc_flip_recall": 1.0,
+          "flip_precision": 1.0,
+          "flip_recall": 1.0,
+          "flip_f1": 1.0,
+          "rd_gap_vs_teacher": 0.0
+        },
+        "hz_roundtrip_verified": true
+      },
+      "sup_w128": {
+        "fit": {
+          "r2_8x8": 0.9999999996264783,
+          "cos_8x8": 0.9999998807907104,
+          "mse_8x8": 1.3743476842686952e-12,
+          "mse_32x32": 6.864222731883807e-13,
+          "parameters": 165633,
+          "width": 128,
+          "train_curve": [
+            {
+              "step": 1,
+              "mse_loss": 0.003679431974887848,
+              "r2_8x8": 0.7776985156020614,
+              "cos_8x8": 0.9161234498023987
+            },
+            {
+              "step": 100,
+              "mse_loss": 1.1884751529578352e-06,
+              "r2_8x8": 0.9998554130978814,
+              "cos_8x8": 0.9999287724494934
+            },
+            {
+              "step": 200,
+              "mse_loss": 9.722722627003577e-11,
+              "r2_8x8": 0.9999999842212811,
+              "cos_8x8": 1.0
+            },
+            {
+              "step": 300,
+              "mse_loss": 3.486836904278978e-12,
+              "r2_8x8": 0.9999999979644404,
+              "cos_8x8": 1.0
+            },
+            {
+              "step": 400,
+              "mse_loss": 3.0778407166670574e-12,
+              "r2_8x8": 0.9999999996264783,
+              "cos_8x8": 0.9999998807907104
+            }
+          ]
+        },
+        "train_stream_2B": {
+          "actual_bytes": 1264.0,
+          "y_bytes": 1134.0,
+          "byte_error": 0.0,
+          "lpips": 0.024763401597738266,
+          "dists": 0.06274986267089844,
+          "ms_ssim": 0.9807273745536804,
+          "psnr_db": 35.784489774847,
+          "rd_stream_y": 0.1498057447373867,
+          "rd_stream_total": 0.15694685801863673,
+          "effective_std": 0.0545731745660305,
+          "levels": 34.0,
+          "active": 0.935546875,
+          "symbol_change": 0.004547119140625
+        },
+        "byte_error_summary": {
+          "overhead_included": true,
+          "n_total": 1,
+          "mean_actual_bytes": 1264.0,
+          "mean_native_bytes": 1264.0,
+          "mean_byte_err": 0.0,
+          "mean_abs_byte_err": 0.0,
+          "max_abs_byte_err": 0,
+          "n_exact": 1,
+          "n_over": 0,
+          "n_under": 0,
+          "n_within_tol": 1,
+          "byte_tolerance": 8
+        },
+        "symbol_flips": {
+          "symbol_agreement": 1.0,
+          "teacher_flip_rate": 0.004547119140625,
+          "student_flip_rate": 0.004547119140625,
+          "teacher_flip_count": 596.0,
+          "student_flip_count": 596.0,
+          "loc_flip_precision": 1.0,
+          "loc_flip_recall": 1.0,
+          "flip_precision": 1.0,
+          "flip_recall": 1.0,
+          "flip_f1": 1.0,
+          "rd_gap_vs_teacher": 0.0
+        },
+        "hz_roundtrip_verified": true
+      },
+      "online_subcoord16": {
+        "mode": "subcoord",
+        "updates": 32,
+        "k_dirs": 16,
+        "total_fd_forwards": 1024,
+        "warm_started": true,
+        "stage_evals": {
+          "upd000": {
+            "fit_vs_teacher": {
+              "r2_8x8": 0.9906440875062646,
+              "cos_8x8": 0.9953718781471252,
+              "mse_8x8": 3.442444358370267e-05,
+              "mse_32x32": 2.499999936844688e-05
+            },
+            "train_stream_2B": {
+              "actual_bytes": 1266.0,
+              "y_bytes": 1136.0,
+              "byte_error": 2.0,
+              "lpips": 0.025621861219406128,
+              "dists": 0.0693364143371582,
+              "ms_ssim": 0.9807233810424805,
+              "psnr_db": 35.73629034911276,
+              "rd_stream_y": 0.15736061930656434,
+              "rd_stream_total": 0.16450173258781434,
+              "effective_std": 0.05501115694642067,
+              "levels": 35.0,
+              "active": 0.92578125,
+              "symbol_change": 0.0043487548828125
+            },
+            "byte_error_summary": {
+              "overhead_included": true,
+              "n_total": 1,
+              "mean_actual_bytes": 1266.0,
+              "mean_native_bytes": 1264.0,
+              "mean_byte_err": 2.0,
+              "mean_abs_byte_err": 2.0,
+              "max_abs_byte_err": 2,
+              "n_exact": 0,
+              "n_over": 1,
+              "n_under": 0,
+              "n_within_tol": 1,
+              "byte_tolerance": 8
+            },
+            "symbol_flips": {
+              "symbol_agreement": 0.998626708984375,
+              "teacher_flip_rate": 0.004547119140625,
+              "student_flip_rate": 0.0043487548828125,
+              "teacher_flip_count": 596.0,
+              "student_flip_count": 570.0,
+              "loc_flip_precision": 0.8666666666666667,
+              "loc_flip_recall": 0.8288590604026845,
+              "flip_precision": 0.8631578947368421,
+              "flip_recall": 0.825503355704698,
+              "flip_f1": 0.8439108061749572,
+              "rd_gap_vs_teacher": 0.007554874569177639
+            },
+            "hz_roundtrip_verified": false
+          },
+          "upd016": {
+            "fit_vs_teacher": {
+              "r2_8x8": 0.15833257398576472,
+              "cos_8x8": 0.4880273640155792,
+              "mse_8x8": 0.003096858039498329,
+              "mse_32x32": 0.0024295093026012182
+            },
+            "train_stream_2B": {
+              "actual_bytes": 1260.0,
+              "y_bytes": 1130.0,
+              "byte_error": -4.0,
+              "lpips": 0.024182138964533806,
+              "dists": 0.07098394632339478,
+              "ms_ssim": 0.9811689853668213,
+              "psnr_db": 35.98407803861269,
+              "rd_stream_y": 0.15723883919417858,
+              "rd_stream_total": 0.16437995247542858,
+              "effective_std": 0.010309765115380287,
+              "levels": 7.0,
+              "active": 0.6875,
+              "symbol_change": 0.0019989013671875
+            },
+            "byte_error_summary": {
+              "overhead_included": true,
+              "n_total": 1,
+              "mean_actual_bytes": 1260.0,
+              "mean_native_bytes": 1264.0,
+              "mean_byte_err": -4.0,
+              "mean_abs_byte_err": 4.0,
+              "max_abs_byte_err": 4,
+              "n_exact": 0,
+              "n_over": 0,
+              "n_under": 1,
+              "n_within_tol": 1,
+              "byte_tolerance": 8
+            },
+            "symbol_flips": {
+              "symbol_agreement": 0.9961166381835938,
+              "teacher_flip_rate": 0.004547119140625,
+              "student_flip_rate": 0.0019989013671875,
+              "teacher_flip_count": 596.0,
+              "student_flip_count": 262.0,
+              "loc_flip_precision": 0.6679389312977099,
+              "loc_flip_recall": 0.2936241610738255,
+              "flip_precision": 0.6641221374045801,
+              "flip_recall": 0.29194630872483224,
+              "flip_f1": 0.4055944055944056,
+              "rd_gap_vs_teacher": 0.007433094456791883
+            },
+            "hz_roundtrip_verified": false
+          },
+          "upd032": {
+            "fit_vs_teacher": {
+              "r2_8x8": 0.07234848484848488,
+              "cos_8x8": 0.2770371437072754,
+              "mse_8x8": 0.0034132306464016438,
+              "mse_32x32": 0.002668453846126795
+            },
+            "train_stream_2B": {
+              "actual_bytes": 1264.0,
+              "y_bytes": 1134.0,
+              "byte_error": 0.0,
+              "lpips": 0.02416134625673294,
+              "dists": 0.06711220741271973,
+              "ms_ssim": 0.9810992479324341,
+              "psnr_db": 36.167506359261985,
+              "rd_stream_y": 0.15356603413820266,
+              "rd_stream_total": 0.1607071474194527,
+              "effective_std": 0.010161491110920906,
+              "levels": 7.0,
+              "active": 0.654296875,
+              "symbol_change": 0.001800537109375
+            },
+            "byte_error_summary": {
+              "overhead_included": true,
+              "n_total": 1,
+              "mean_actual_bytes": 1264.0,
+              "mean_native_bytes": 1264.0,
+              "mean_byte_err": 0.0,
+              "mean_abs_byte_err": 0.0,
+              "max_abs_byte_err": 0,
+              "n_exact": 1,
+              "n_over": 0,
+              "n_under": 0,
+              "n_within_tol": 1,
+              "byte_tolerance": 8
+            },
+            "symbol_flips": {
+              "symbol_agreement": 0.996124267578125,
+              "teacher_flip_rate": 0.004547119140625,
+              "student_flip_rate": 0.001800537109375,
+              "teacher_flip_count": 596.0,
+              "student_flip_count": 236.0,
+              "loc_flip_precision": 0.690677966101695,
+              "loc_flip_recall": 0.27348993288590606,
+              "flip_precision": 0.6822033898305084,
+              "flip_recall": 0.2701342281879195,
+              "flip_f1": 0.3870192307692307,
+              "rd_gap_vs_teacher": 0.0037602894008159637
+            },
+            "hz_roundtrip_verified": true
+          }
+        },
+        "train_curve": [
+          {
+            "update": 1,
+            "mean_g_fd_norm": 0.6575790643692017,
+            "param_grad_norm": 4.732391834259033
+          },
+          {
+            "update": 2,
+            "mean_g_fd_norm": 0.32672834396362305,
+            "param_grad_norm": 1.292068600654602
+          },
+          {
+            "update": 3,
+            "mean_g_fd_norm": 0.31220364570617676,
+            "param_grad_norm": 1.0900083780288696
+          },
+          {
+            "update": 4,
+            "mean_g_fd_norm": 0.38978350162506104,
+            "param_grad_norm": 1.1771966218948364
+          },
+          {
+            "update": 5,
+            "mean_g_fd_norm": 1.0202150344848633,
+            "param_grad_norm": 5.676901340484619
+          },
+          {
+            "update": 6,
+            "mean_g_fd_norm": 0.52142333984375,
+            "param_grad_norm": 1.9700660705566406
+          },
+          {
+            "update": 7,
+            "mean_g_fd_norm": 0.4779825210571289,
+            "param_grad_norm": 1.5712635517120361
+          },
+          {
+            "update": 8,
+            "mean_g_fd_norm": 2.317802667617798,
+            "param_grad_norm": 5.737216472625732
+          },
+          {
+            "update": 9,
+            "mean_g_fd_norm": 0.3921009302139282,
+            "param_grad_norm": 1.034123420715332
+          },
+          {
+            "update": 10,
+            "mean_g_fd_norm": 0.538866400718689,
+            "param_grad_norm": 1.261277675628662
+          },
+          {
+            "update": 11,
+            "mean_g_fd_norm": 0.497909814119339,
+            "param_grad_norm": 1.2660033702850342
+          },
+          {
+            "update": 12,
+            "mean_g_fd_norm": 0.5970705151557922,
+            "param_grad_norm": 2.106407880783081
+          },
+          {
+            "update": 13,
+            "mean_g_fd_norm": 0.312784343957901,
+            "param_grad_norm": 0.7905420064926147
+          },
+          {
+            "update": 14,
+            "mean_g_fd_norm": 0.788661539554596,
+            "param_grad_norm": 3.067483901977539
+          },
+          {
+            "update": 15,
+            "mean_g_fd_norm": 0.5135629773139954,
+            "param_grad_norm": 2.4004721641540527
+          },
+          {
+            "update": 16,
+            "mean_g_fd_norm": 0.3348974585533142,
+            "param_grad_norm": 1.9154176712036133
+          },
+          {
+            "update": 17,
+            "mean_g_fd_norm": 0.6898180246353149,
+            "param_grad_norm": 2.4120185375213623
+          },
+          {
+            "update": 18,
+            "mean_g_fd_norm": 0.3765234649181366,
+            "param_grad_norm": 1.365737795829773
+          },
+          {
+            "update": 19,
+            "mean_g_fd_norm": 0.32749414443969727,
+            "param_grad_norm": 1.0482183694839478
+          },
+          {
+            "update": 20,
+            "mean_g_fd_norm": 0.3318840563297272,
+            "param_grad_norm": 0.8067009449005127
+          },
+          {
+            "update": 21,
+            "mean_g_fd_norm": 0.37913310527801514,
+            "param_grad_norm": 1.1900283098220825
+          },
+          {
+            "update": 22,
+            "mean_g_fd_norm": 0.43216174840927124,
+            "param_grad_norm": 1.5937448740005493
+          },
+          {
+            "update": 23,
+            "mean_g_fd_norm": 0.9853534698486328,
+            "param_grad_norm": 3.0603830814361572
+          },
+          {
+            "update": 24,
+            "mean_g_fd_norm": 0.4127999544143677,
+            "param_grad_norm": 1.4740641117095947
+          },
+          {
+            "update": 25,
+            "mean_g_fd_norm": 0.5802925825119019,
+            "param_grad_norm": 1.7177575826644897
+          },
+          {
+            "update": 26,
+            "mean_g_fd_norm": 0.30093351006507874,
+            "param_grad_norm": 0.8612489104270935
+          },
+          {
+            "update": 27,
+            "mean_g_fd_norm": 0.9558151364326477,
+            "param_grad_norm": 3.9788906574249268
+          },
+          {
+            "update": 28,
+            "mean_g_fd_norm": 0.48704594373703003,
+            "param_grad_norm": 1.5791572332382202
+          },
+          {
+            "update": 29,
+            "mean_g_fd_norm": 0.33610373735427856,
+            "param_grad_norm": 0.8668880462646484
+          },
+          {
+            "update": 30,
+            "mean_g_fd_norm": 0.40463942289352417,
+            "param_grad_norm": 0.9723391532897949
+          },
+          {
+            "update": 31,
+            "mean_g_fd_norm": 0.4894605278968811,
+            "param_grad_norm": 1.180475115776062
+          },
+          {
+            "update": 32,
+            "mean_g_fd_norm": 0.5017871856689453,
+            "param_grad_norm": 0.9717649817466736
+          }
+        ]
+      },
+      "online_fd64_budget_matched": {
+        "mode": "fd64",
+        "updates": 8,
+        "k_dirs": 64,
+        "total_fd_forwards": 1024,
+        "warm_started": true,
+        "stage_evals": {
+          "upd000": {
+            "fit_vs_teacher": {
+              "r2_8x8": 0.9906440875062646,
+              "cos_8x8": 0.9953718781471252,
+              "mse_8x8": 3.442444358370267e-05,
+              "mse_32x32": 2.499999936844688e-05
+            },
+            "train_stream_2B": {
+              "actual_bytes": 1266.0,
+              "y_bytes": 1136.0,
+              "byte_error": 2.0,
+              "lpips": 0.025621861219406128,
+              "dists": 0.0693364143371582,
+              "ms_ssim": 0.9807233810424805,
+              "psnr_db": 35.73629034911276,
+              "rd_stream_y": 0.15736061930656434,
+              "rd_stream_total": 0.16450173258781434,
+              "effective_std": 0.05501115694642067,
+              "levels": 35.0,
+              "active": 0.92578125,
+              "symbol_change": 0.0043487548828125
+            },
+            "byte_error_summary": {
+              "overhead_included": true,
+              "n_total": 1,
+              "mean_actual_bytes": 1266.0,
+              "mean_native_bytes": 1264.0,
+              "mean_byte_err": 2.0,
+              "mean_abs_byte_err": 2.0,
+              "max_abs_byte_err": 2,
+              "n_exact": 0,
+              "n_over": 1,
+              "n_under": 0,
+              "n_within_tol": 1,
+              "byte_tolerance": 8
+            },
+            "symbol_flips": {
+              "symbol_agreement": 0.998626708984375,
+              "teacher_flip_rate": 0.004547119140625,
+              "student_flip_rate": 0.0043487548828125,
+              "teacher_flip_count": 596.0,
+              "student_flip_count": 570.0,
+              "loc_flip_precision": 0.8666666666666667,
+              "loc_flip_recall": 0.8288590604026845,
+              "flip_precision": 0.8631578947368421,
+              "flip_recall": 0.825503355704698,
+              "flip_f1": 0.8439108061749572,
+              "rd_gap_vs_teacher": 0.007554874569177639
+            },
+            "hz_roundtrip_verified": false
+          },
+          "upd004": {
+            "fit_vs_teacher": {
+              "r2_8x8": 0.963360079769462,
+              "cos_8x8": 0.9860954880714417,
+              "mse_8x8": 0.00013481409405358136,
+              "mse_32x32": 0.00010803635086631402
+            },
+            "train_stream_2B": {
+              "actual_bytes": 1263.0,
+              "y_bytes": 1133.0,
+              "byte_error": -1.0,
+              "lpips": 0.024875208735466003,
+              "dists": 0.06798326969146729,
+              "ms_ssim": 0.9807233214378357,
+              "psnr_db": 35.63946195895728,
+              "rd_stream_y": 0.15509602725505828,
+              "rd_stream_total": 0.16223714053630828,
+              "effective_std": 0.059746790677309036,
+              "levels": 34.0,
+              "active": 0.958984375,
+              "symbol_change": 0.00469207763671875
+            },
+            "byte_error_summary": {
+              "overhead_included": true,
+              "n_total": 1,
+              "mean_actual_bytes": 1263.0,
+              "mean_native_bytes": 1264.0,
+              "mean_byte_err": -1.0,
+              "mean_abs_byte_err": 1.0,
+              "max_abs_byte_err": 1,
+              "n_exact": 0,
+              "n_over": 0,
+              "n_under": 1,
+              "n_within_tol": 1,
+              "byte_tolerance": 8
+            },
+            "symbol_flips": {
+              "symbol_agreement": 0.9983901977539062,
+              "teacher_flip_rate": 0.004547119140625,
+              "student_flip_rate": 0.00469207763671875,
+              "teacher_flip_count": 596.0,
+              "student_flip_count": 615.0,
+              "loc_flip_precision": 0.8146341463414634,
+              "loc_flip_recall": 0.8406040268456376,
+              "flip_precision": 0.8113821138211382,
+              "flip_recall": 0.837248322147651,
+              "flip_f1": 0.8241123038810899,
+              "rd_gap_vs_teacher": 0.0052902825176715795
+            },
+            "hz_roundtrip_verified": false
+          },
+          "upd008": {
+            "fit_vs_teacher": {
+              "r2_8x8": 0.9520406200326014,
+              "cos_8x8": 0.9780228137969971,
+              "mse_8x8": 0.0001764632761478424,
+              "mse_32x32": 0.0001340501185040921
+            },
+            "train_stream_2B": {
+              "actual_bytes": 1265.0,
+              "y_bytes": 1135.0,
+              "byte_error": 1.0,
+              "lpips": 0.024283714592456818,
+              "dists": 0.06833267211914062,
+              "ms_ssim": 0.9807219505310059,
+              "psnr_db": 35.72675033005301,
+              "rd_stream_y": 0.15496379882097244,
+              "rd_stream_total": 0.16210491210222244,
+              "effective_std": 0.058030784130096436,
+              "levels": 33.0,
+              "active": 0.9501953125,
+              "symbol_change": 0.00460052490234375
+            },
+            "byte_error_summary": {
+              "overhead_included": true,
+              "n_total": 1,
+              "mean_actual_bytes": 1265.0,
+              "mean_native_bytes": 1264.0,
+              "mean_byte_err": 1.0,
+              "mean_abs_byte_err": 1.0,
+              "max_abs_byte_err": 1,
+              "n_exact": 0,
+              "n_over": 1,
+              "n_under": 0,
+              "n_within_tol": 1,
+              "byte_tolerance": 8
+            },
+            "symbol_flips": {
+              "symbol_agreement": 0.99822998046875,
+              "teacher_flip_rate": 0.004547119140625,
+              "student_flip_rate": 0.0045928955078125,
+              "teacher_flip_count": 596.0,
+              "student_flip_count": 602.0,
+              "loc_flip_precision": 0.8039867109634552,
+              "loc_flip_recall": 0.8120805369127517,
+              "flip_precision": 0.8006644518272426,
+              "flip_recall": 0.8087248322147651,
+              "flip_f1": 0.8046744574290484,
+              "rd_gap_vs_teacher": 0.005158054083585745
+            },
+            "hz_roundtrip_verified": true
+          }
+        },
+        "train_curve": [
+          {
+            "update": 1,
+            "mean_g_fd_norm": 0.2422475963830948,
+            "param_grad_norm": 1.2850100994110107
+          },
+          {
+            "update": 2,
+            "mean_g_fd_norm": 0.26111575961112976,
+            "param_grad_norm": 1.018246054649353
+          },
+          {
+            "update": 3,
+            "mean_g_fd_norm": 0.2002553641796112,
+            "param_grad_norm": 0.7894498109817505
+          },
+          {
+            "update": 4,
+            "mean_g_fd_norm": 0.16644588112831116,
+            "param_grad_norm": 0.5653775334358215
+          },
+          {
+            "update": 5,
+            "mean_g_fd_norm": 0.2160375565290451,
+            "param_grad_norm": 1.1904610395431519
+          },
+          {
+            "update": 6,
+            "mean_g_fd_norm": 0.17755326628684998,
+            "param_grad_norm": 1.3419392108917236
+          },
+          {
+            "update": 7,
+            "mean_g_fd_norm": 0.18633657693862915,
+            "param_grad_norm": 0.6050958037376404
+          },
+          {
+            "update": 8,
+            "mean_g_fd_norm": 0.18169422447681427,
+            "param_grad_norm": 0.6783446669578552
+          }
+        ]
+      }
+    },
+    "n4": {
+      "n": 4,
+      "native_mean": {
+        "actual_bytes": 1366.75,
+        "y_bytes": 1238.75,
+        "byte_error": 0.0,
+        "lpips": 0.06445501698181033,
+        "dists": 0.08179624378681183,
+        "ms_ssim": 0.9229494780302048,
+        "psnr_db": 29.400600067648085,
+        "rd_stream_y": 0.2142978305928409,
+        "rd_stream_total": 0.2213290805928409
+      },
+      "uniform_2_mean": {
+        "actual_bytes": 1368.75,
+        "y_bytes": 1238.75,
+        "byte_error": 2.0,
+        "lpips": 0.06445501698181033,
+        "dists": 0.08179624378681183,
+        "ms_ssim": 0.9229494780302048,
+        "psnr_db": 29.400600067648085,
+        "rd_stream_y": 0.2142978305928409,
+        "rd_stream_total": 0.2214389438740909,
+        "effective_std": 0.0,
+        "levels": 1.0,
+        "active": 0.0,
+        "symbol_change": 0.0
+      },
+      "base_start_2_mean": {
+        "actual_bytes": 1367.25,
+        "y_bytes": 1237.25,
+        "byte_error": 0.5,
+        "lpips": 0.0640184273943305,
+        "dists": 0.07839745283126831,
+        "ms_ssim": 0.9235039204359055,
+        "psnr_db": 29.42929444262907,
+        "rd_stream_y": 0.21038005258888007,
+        "rd_stream_total": 0.21752116587013007,
+        "effective_std": 0.030559480655938387,
+        "levels": 20.0,
+        "active": 0.872802734375,
+        "symbol_change": 0.003383636474609375
+      },
+      "teacher_fd64_fixed_2_mean": {
+        "actual_bytes": 1367.25,
+        "y_bytes": 1237.25,
+        "byte_error": 0.5,
+        "lpips": 0.06379524199292064,
+        "dists": 0.07929784059524536,
+        "ms_ssim": 0.9237455129623413,
+        "psnr_db": 29.49886616008368,
+        "rd_stream_y": 0.21105725495144725,
+        "rd_stream_total": 0.21819836823269725,
+        "effective_std": 0.04051480442285538,
+        "levels": 28.25,
+        "active": 0.90966796875,
+        "symbol_change": 0.003871917724609375
+      },
+      "teacher_fd64_ls_2_mean": {
+        "actual_bytes": 1366.0,
+        "y_bytes": 1236.0,
+        "byte_error": -0.75,
+        "lpips": 0.062273288145661354,
+        "dists": 0.07550318539142609,
+        "ms_ssim": 0.9233319163322449,
+        "psnr_db": 29.299270009360768,
+        "rd_stream_y": 0.20567198134958745,
+        "rd_stream_total": 0.21281309463083745,
+        "effective_std": 0.036064702551811934,
+        "levels": 24.0,
+        "active": 0.896728515625,
+        "symbol_change": 0.0036029815673828125
+      },
+      "sup_w32": {
+        "fit": {
+          "r2_8x8": 0.9999999975867717,
+          "cos_8x8": 1.0000000447034836,
+          "mse_8x8": 3.2696333162642033e-12,
+          "mse_32x32": 1.4642830405229429e-12,
+          "parameters": 13953,
+          "width": 32,
+          "train_curve": [
+            {
+              "step": 1,
+              "mse_loss": 0.002328283619135618,
+              "r2_8x8": 0.131287369655431,
+              "cos_8x8": 0.4224472399801016
+            },
+            {
+              "step": 100,
+              "mse_loss": 2.8373030147577083e-08,
+              "r2_8x8": 0.9999794837613998,
+              "cos_8x8": 0.9999899119138718
+            },
+            {
+              "step": 200,
+              "mse_loss": 1.6678925601754102e-11,
+              "r2_8x8": 0.9999999913464636,
+              "cos_8x8": 0.999999925494194
+            },
+            {
+              "step": 300,
+              "mse_loss": 3.5348902624465772e-12,
+              "r2_8x8": 0.9999999976284029,
+              "cos_8x8": 0.999999925494194
+            },
+            {
+              "step": 400,
+              "mse_loss": 2.0217764094832003e-12,
+              "r2_8x8": 0.9999999975867717,
+              "cos_8x8": 1.0000000447034836
+            }
+          ]
+        },
+        "train_stream_2B": {
+          "actual_bytes": 1366.0,
+          "y_bytes": 1236.0,
+          "byte_error": -0.75,
+          "lpips": 0.062273288145661354,
+          "dists": 0.07550318539142609,
+          "ms_ssim": 0.9233319163322449,
+          "psnr_db": 29.299270009360768,
+          "rd_stream_y": 0.20567198134958745,
+          "rd_stream_total": 0.21281309463083745,
+          "effective_std": 0.036064702551811934,
+          "levels": 24.0,
+          "active": 0.896728515625,
+          "symbol_change": 0.0036029815673828125
+        },
+        "byte_error_summary": {
+          "overhead_included": true,
+          "n_total": 4,
+          "mean_actual_bytes": 1366.0,
+          "mean_native_bytes": 1366.75,
+          "mean_byte_err": -0.75,
+          "mean_abs_byte_err": 1.75,
+          "max_abs_byte_err": 5,
+          "n_exact": 2,
+          "n_over": 1,
+          "n_under": 1,
+          "n_within_tol": 4,
+          "byte_tolerance": 8
+        },
+        "symbol_flips": {
+          "symbol_agreement": 1.0,
+          "teacher_flip_rate": 0.003643035888671875,
+          "student_flip_rate": 0.003643035888671875,
+          "teacher_flip_count": 477.5,
+          "student_flip_count": 477.5,
+          "loc_flip_precision": 1.0,
+          "loc_flip_recall": 1.0,
+          "flip_precision": 1.0,
+          "flip_recall": 1.0,
+          "flip_f1": 1.0,
+          "rd_gap_vs_teacher": 0.0
+        },
+        "hz_roundtrip_verified": true
+      },
+      "sup_w64": {
+        "fit": {
+          "r2_8x8": 0.9999999945228006,
+          "cos_8x8": 1.0000000596046448,
+          "mse_8x8": 8.268638378161608e-12,
+          "mse_32x32": 4.3066200020210055e-12,
+          "parameters": 46081,
+          "width": 64,
+          "train_curve": [
+            {
+              "step": 1,
+              "mse_loss": 0.002328283619135618,
+              "r2_8x8": 0.2063329429304606,
+              "cos_8x8": 0.5104710012674332
+            },
+            {
+              "step": 100,
+              "mse_loss": 3.851879881722198e-08,
+              "r2_8x8": 0.9999767007785587,
+              "cos_8x8": 0.9999890029430389
+            },
+            {
+              "step": 200,
+              "mse_loss": 3.2809466948835464e-11,
+              "r2_8x8": 0.9999999781387512,
+              "cos_8x8": 1.0000000298023224
+            },
+            {
+              "step": 300,
+              "mse_loss": 1.6430475036077752e-11,
+              "r2_8x8": 0.9999999896788951,
+              "cos_8x8": 0.9999999701976776
+            },
+            {
+              "step": 400,
+              "mse_loss": 9.226062622214037e-12,
+              "r2_8x8": 0.9999999945228006,
+              "cos_8x8": 1.0000000596046448
+            }
+          ]
+        },
+        "train_stream_2B": {
+          "actual_bytes": 1366.0,
+          "y_bytes": 1236.0,
+          "byte_error": -0.75,
+          "lpips": 0.062273288145661354,
+          "dists": 0.07550318539142609,
+          "ms_ssim": 0.9233319163322449,
+          "psnr_db": 29.299270009360768,
+          "rd_stream_y": 0.20567198134958745,
+          "rd_stream_total": 0.21281309463083745,
+          "effective_std": 0.036064702551811934,
+          "levels": 24.0,
+          "active": 0.896728515625,
+          "symbol_change": 0.0036029815673828125
+        },
+        "byte_error_summary": {
+          "overhead_included": true,
+          "n_total": 4,
+          "mean_actual_bytes": 1366.0,
+          "mean_native_bytes": 1366.75,
+          "mean_byte_err": -0.75,
+          "mean_abs_byte_err": 1.75,
+          "max_abs_byte_err": 5,
+          "n_exact": 2,
+          "n_over": 1,
+          "n_under": 1,
+          "n_within_tol": 4,
+          "byte_tolerance": 8
+        },
+        "symbol_flips": {
+          "symbol_agreement": 1.0,
+          "teacher_flip_rate": 0.003643035888671875,
+          "student_flip_rate": 0.003643035888671875,
+          "teacher_flip_count": 477.5,
+          "student_flip_count": 477.5,
+          "loc_flip_precision": 1.0,
+          "loc_flip_recall": 1.0,
+          "flip_precision": 1.0,
+          "flip_recall": 1.0,
+          "flip_f1": 1.0,
+          "rd_gap_vs_teacher": 0.0
+        },
+        "hz_roundtrip_verified": true
+      },
+      "sup_w128": {
+        "fit": {
+          "r2_8x8": 0.9999999951580564,
+          "cos_8x8": 0.9999999701976776,
+          "mse_8x8": 7.096172282596014e-12,
+          "mse_32x32": 3.69012323952686e-12,
+          "parameters": 165633,
+          "width": 128,
+          "train_curve": [
+            {
+              "step": 1,
+              "mse_loss": 0.002328283619135618,
+              "r2_8x8": 0.35034770587109354,
+              "cos_8x8": 0.6202573776245117
+            },
+            {
+              "step": 100,
+              "mse_loss": 7.935056345331759e-08,
+              "r2_8x8": 0.9999527803515675,
+              "cos_8x8": 0.9999781996011734
+            },
+            {
+              "step": 200,
+              "mse_loss": 2.832432552390962e-11,
+              "r2_8x8": 0.9999999818390495,
+              "cos_8x8": 1.0
+            },
+            {
+              "step": 300,
+              "mse_loss": 1.1052455825555363e-11,
+              "r2_8x8": 0.9999999927602518,
+              "cos_8x8": 1.0000000149011612
+            },
+            {
+              "step": 400,
+              "mse_loss": 6.988873021973596e-12,
+              "r2_8x8": 0.9999999951580564,
+              "cos_8x8": 0.9999999701976776
+            }
+          ]
+        },
+        "train_stream_2B": {
+          "actual_bytes": 1366.0,
+          "y_bytes": 1236.0,
+          "byte_error": -0.75,
+          "lpips": 0.062273288145661354,
+          "dists": 0.07550318539142609,
+          "ms_ssim": 0.9233319163322449,
+          "psnr_db": 29.299270009360768,
+          "rd_stream_y": 0.20567198134958745,
+          "rd_stream_total": 0.21281309463083745,
+          "effective_std": 0.036064702551811934,
+          "levels": 24.0,
+          "active": 0.896728515625,
+          "symbol_change": 0.0036029815673828125
+        },
+        "byte_error_summary": {
+          "overhead_included": true,
+          "n_total": 4,
+          "mean_actual_bytes": 1366.0,
+          "mean_native_bytes": 1366.75,
+          "mean_byte_err": -0.75,
+          "mean_abs_byte_err": 1.75,
+          "max_abs_byte_err": 5,
+          "n_exact": 2,
+          "n_over": 1,
+          "n_under": 1,
+          "n_within_tol": 4,
+          "byte_tolerance": 8
+        },
+        "symbol_flips": {
+          "symbol_agreement": 1.0,
+          "teacher_flip_rate": 0.003643035888671875,
+          "student_flip_rate": 0.003643035888671875,
+          "teacher_flip_count": 477.5,
+          "student_flip_count": 477.5,
+          "loc_flip_precision": 1.0,
+          "loc_flip_recall": 1.0,
+          "flip_precision": 1.0,
+          "flip_recall": 1.0,
+          "flip_f1": 1.0,
+          "rd_gap_vs_teacher": 0.0
+        },
+        "hz_roundtrip_verified": true
+      },
+      "online_subcoord16": {
+        "mode": "subcoord",
+        "updates": 32,
+        "k_dirs": 16,
+        "total_fd_forwards": 4096,
+        "warm_started": true,
+        "stage_evals": {
+          "upd000": {
+            "fit_vs_teacher": {
+              "r2_8x8": 0.7947095055734876,
+              "cos_8x8": 0.8646794408559799,
+              "mse_8x8": 0.000783479926212749,
+              "mse_32x32": 0.00041249999003412086
+            },
+            "train_stream_2B": {
+              "actual_bytes": 1367.25,
+              "y_bytes": 1237.25,
+              "byte_error": 0.5,
+              "lpips": 0.0640184273943305,
+              "dists": 0.07839745283126831,
+              "ms_ssim": 0.9235039204359055,
+              "psnr_db": 29.42929444262907,
+              "rd_stream_y": 0.21038005258888007,
+              "rd_stream_total": 0.21752116587013007,
+              "effective_std": 0.030559480655938387,
+              "levels": 20.0,
+              "active": 0.872802734375,
+              "symbol_change": 0.003383636474609375
+            },
+            "byte_error_summary": {
+              "overhead_included": true,
+              "n_total": 4,
+              "mean_actual_bytes": 1367.25,
+              "mean_native_bytes": 1366.75,
+              "mean_byte_err": 0.5,
+              "mean_abs_byte_err": 2.0,
+              "max_abs_byte_err": 3,
+              "n_exact": 0,
+              "n_over": 3,
+              "n_under": 1,
+              "n_within_tol": 4,
+              "byte_tolerance": 8
+            },
+            "symbol_flips": {
+              "symbol_agreement": 0.9987735748291016,
+              "teacher_flip_rate": 0.003643035888671875,
+              "student_flip_rate": 0.003459930419921875,
+              "teacher_flip_count": 477.5,
+              "student_flip_count": 453.5,
+              "loc_flip_precision": 0.8130620704676371,
+              "loc_flip_recall": 0.7777318678758385,
+              "flip_precision": 0.811310751611055,
+              "flip_recall": 0.7761598038714298,
+              "flip_f1": 0.7927411320235984,
+              "rd_gap_vs_teacher": 0.004708071239292622
+            },
+            "hz_roundtrip_verified": false
+          },
+          "upd016": {
+            "fit_vs_teacher": {
+              "r2_8x8": 0.5857676181121321,
+              "cos_8x8": 0.7870891839265823,
+              "mse_8x8": 0.0009922553217620589,
+              "mse_32x32": 0.0005354467102733906
+            },
+            "train_stream_2B": {
+              "actual_bytes": 1367.25,
+              "y_bytes": 1237.25,
+              "byte_error": 0.5,
+              "lpips": 0.06451224396005273,
+              "dists": 0.0754195898771286,
+              "ms_ssim": 0.9237360954284668,
+              "psnr_db": 29.396923231149096,
+              "rd_stream_y": 0.20789600620046259,
+              "rd_stream_total": 0.21503711948171259,
+              "effective_std": 0.030640067532658577,
+              "levels": 21.75,
+              "active": 0.869140625,
+              "symbol_change": 0.00325775146484375
+            },
+            "byte_error_summary": {
+              "overhead_included": true,
+              "n_total": 4,
+              "mean_actual_bytes": 1367.25,
+              "mean_native_bytes": 1366.75,
+              "mean_byte_err": 0.5,
+              "mean_abs_byte_err": 1.5,
+              "max_abs_byte_err": 2,
+              "n_exact": 1,
+              "n_over": 2,
+              "n_under": 1,
+              "n_within_tol": 4,
+              "byte_tolerance": 8
+            },
+            "symbol_flips": {
+              "symbol_agreement": 0.9976882934570312,
+              "teacher_flip_rate": 0.003643035888671875,
+              "student_flip_rate": 0.003337860107421875,
+              "teacher_flip_count": 477.5,
+              "student_flip_count": 437.5,
+              "loc_flip_precision": 0.6825727570615496,
+              "loc_flip_recall": 0.6254315830685174,
+              "flip_precision": 0.6789251954363394,
+              "flip_recall": 0.622224292664323,
+              "flip_f1": 0.6488717154374873,
+              "rd_gap_vs_teacher": 0.0022240248508751392
+            },
+            "hz_roundtrip_verified": false
+          },
+          "upd032": {
+            "fit_vs_teacher": {
+              "r2_8x8": 0.5223263279823304,
+              "cos_8x8": 0.7357791066169739,
+              "mse_8x8": 0.0011421490562497638,
+              "mse_32x32": 0.0006488608451036271
+            },
+            "train_stream_2B": {
+              "actual_bytes": 1366.75,
+              "y_bytes": 1236.75,
+              "byte_error": 0.0,
+              "lpips": 0.06420540157705545,
+              "dists": 0.07712225615978241,
+              "ms_ssim": 0.9236754477024078,
+              "psnr_db": 29.264039979823885,
+              "rd_stream_y": 0.2092643642798066,
+              "rd_stream_total": 0.2164054775610566,
+              "effective_std": 0.026596729177981615,
+              "levels": 18.75,
+              "active": 0.851806640625,
+              "symbol_change": 0.0030765533447265625
+            },
+            "byte_error_summary": {
+              "overhead_included": true,
+              "n_total": 4,
+              "mean_actual_bytes": 1366.75,
+              "mean_native_bytes": 1366.75,
+              "mean_byte_err": 0.0,
+              "mean_abs_byte_err": 1.0,
+              "max_abs_byte_err": 2,
+              "n_exact": 1,
+              "n_over": 1,
+              "n_under": 2,
+              "n_within_tol": 4,
+              "byte_tolerance": 8
+            },
+            "symbol_flips": {
+              "symbol_agreement": 0.9974040985107422,
+              "teacher_flip_rate": 0.003643035888671875,
+              "student_flip_rate": 0.0030765533447265625,
+              "teacher_flip_count": 477.5,
+              "student_flip_count": 403.25,
+              "loc_flip_precision": 0.6534022747757802,
+              "loc_flip_recall": 0.55213713360769,
+              "flip_precision": 0.6519763197783965,
+              "flip_recall": 0.5509845326905296,
+              "flip_f1": 0.5970438309558517,
+              "rd_gap_vs_teacher": 0.0035923829302191707
+            },
+            "hz_roundtrip_verified": true
+          }
+        },
+        "train_curve": [
+          {
+            "update": 1,
+            "mean_g_fd_norm": 0.7093244194984436,
+            "param_grad_norm": 0.8690547347068787
+          },
+          {
+            "update": 2,
+            "mean_g_fd_norm": 0.7776449248194695,
+            "param_grad_norm": 1.243815302848816
+          },
+          {
+            "update": 3,
+            "mean_g_fd_norm": 0.8951505422592163,
+            "param_grad_norm": 1.4553278684616089
+          },
+          {
+            "update": 4,
+            "mean_g_fd_norm": 0.7975252717733383,
+            "param_grad_norm": 0.9641337990760803
+          },
+          {
+            "update": 5,
+            "mean_g_fd_norm": 0.5300028771162033,
+            "param_grad_norm": 0.8716993927955627
+          },
+          {
+            "update": 6,
+            "mean_g_fd_norm": 0.39598287642002106,
+            "param_grad_norm": 0.5564194321632385
+          },
+          {
+            "update": 7,
+            "mean_g_fd_norm": 0.7849270552396774,
+            "param_grad_norm": 1.4010217189788818
+          },
+          {
+            "update": 8,
+            "mean_g_fd_norm": 0.7781385034322739,
+            "param_grad_norm": 1.0348997116088867
+          },
+          {
+            "update": 9,
+            "mean_g_fd_norm": 0.7127550393342972,
+            "param_grad_norm": 0.8060390949249268
+          },
+          {
+            "update": 10,
+            "mean_g_fd_norm": 0.6796397194266319,
+            "param_grad_norm": 0.8686382174491882
+          },
+          {
+            "update": 11,
+            "mean_g_fd_norm": 0.4859531298279762,
+            "param_grad_norm": 0.8116921186447144
+          },
+          {
+            "update": 12,
+            "mean_g_fd_norm": 0.5409689471125603,
+            "param_grad_norm": 0.9419082403182983
+          },
+          {
+            "update": 13,
+            "mean_g_fd_norm": 0.5950346514582634,
+            "param_grad_norm": 1.0051898956298828
+          },
+          {
+            "update": 14,
+            "mean_g_fd_norm": 0.5962709188461304,
+            "param_grad_norm": 1.2404365539550781
+          },
+          {
+            "update": 15,
+            "mean_g_fd_norm": 0.7550655081868172,
+            "param_grad_norm": 1.1615636348724365
+          },
+          {
+            "update": 16,
+            "mean_g_fd_norm": 0.6166463643312454,
+            "param_grad_norm": 1.8608756065368652
+          },
+          {
+            "update": 17,
+            "mean_g_fd_norm": 0.6513456329703331,
+            "param_grad_norm": 1.7438913583755493
+          },
+          {
+            "update": 18,
+            "mean_g_fd_norm": 0.7065974771976471,
+            "param_grad_norm": 1.459295630455017
+          },
+          {
+            "update": 19,
+            "mean_g_fd_norm": 0.7173124551773071,
+            "param_grad_norm": 1.2914756536483765
+          },
+          {
+            "update": 20,
+            "mean_g_fd_norm": 0.7497260272502899,
+            "param_grad_norm": 1.0214699506759644
+          },
+          {
+            "update": 21,
+            "mean_g_fd_norm": 0.5358299612998962,
+            "param_grad_norm": 0.706676185131073
+          },
+          {
+            "update": 22,
+            "mean_g_fd_norm": 0.8185669556260109,
+            "param_grad_norm": 1.6893701553344727
+          },
+          {
+            "update": 23,
+            "mean_g_fd_norm": 0.7784588634967804,
+            "param_grad_norm": 1.131473183631897
+          },
+          {
+            "update": 24,
+            "mean_g_fd_norm": 0.8057013005018234,
+            "param_grad_norm": 1.165479063987732
+          },
+          {
+            "update": 25,
+            "mean_g_fd_norm": 0.7636951357126236,
+            "param_grad_norm": 0.7937155365943909
+          },
+          {
+            "update": 26,
+            "mean_g_fd_norm": 0.8810889273881912,
+            "param_grad_norm": 2.0899763107299805
+          },
+          {
+            "update": 27,
+            "mean_g_fd_norm": 0.8511687517166138,
+            "param_grad_norm": 0.8602339029312134
+          },
+          {
+            "update": 28,
+            "mean_g_fd_norm": 0.47989529371261597,
+            "param_grad_norm": 0.8225098848342896
+          },
+          {
+            "update": 29,
+            "mean_g_fd_norm": 0.7115375697612762,
+            "param_grad_norm": 1.2316393852233887
+          },
+          {
+            "update": 30,
+            "mean_g_fd_norm": 0.5742084607481956,
+            "param_grad_norm": 1.1285678148269653
+          },
+          {
+            "update": 31,
+            "mean_g_fd_norm": 0.592649795114994,
+            "param_grad_norm": 1.0549814701080322
+          },
+          {
+            "update": 32,
+            "mean_g_fd_norm": 0.6416479423642159,
+            "param_grad_norm": 0.8748279809951782
+          }
+        ]
+      }
+    },
+    "n16": {
+      "n": 16,
+      "native_mean": {
+        "actual_bytes": 1534.625,
+        "y_bytes": 1406.625,
+        "byte_error": 0.0,
+        "lpips": 0.08439331687986851,
+        "dists": 0.09047801420092583,
+        "ms_ssim": 0.8887184299528599,
+        "psnr_db": 26.178470154683488,
+        "rd_stream_y": 0.25213955007493494,
+        "rd_stream_total": 0.259170800074935
+      },
+      "uniform_2_mean": {
+        "actual_bytes": 1536.625,
+        "y_bytes": 1406.625,
+        "byte_error": 2.0,
+        "lpips": 0.08439331687986851,
+        "dists": 0.09047801420092583,
+        "ms_ssim": 0.8887184299528599,
+        "psnr_db": 26.178470154683488,
+        "rd_stream_y": 0.25213955007493494,
+        "rd_stream_total": 0.25928066335618494,
+        "effective_std": 0.0,
+        "levels": 1.0,
+        "active": 0.0,
+        "symbol_change": 0.0
+      },
+      "base_start_2_mean": {
+        "actual_bytes": 1535.0625,
+        "y_bytes": 1405.0625,
+        "byte_error": 0.4375,
+        "lpips": 0.08385186525993049,
+        "dists": 0.08977106586098671,
+        "ms_ssim": 0.888743232935667,
+        "psnr_db": 26.187504795564116,
+        "rd_stream_y": 0.25080531942658124,
+        "rd_stream_total": 0.25794643270783124,
+        "effective_std": 0.03203509049490094,
+        "levels": 20.125,
+        "active": 0.88330078125,
+        "symbol_change": 0.003908634185791016
+      },
+      "teacher_fd64_fixed_2_mean": {
+        "actual_bytes": 1535.375,
+        "y_bytes": 1405.375,
+        "byte_error": 0.75,
+        "lpips": 0.08396573306526989,
+        "dists": 0.08863557502627373,
+        "ms_ssim": 0.8888356126844883,
+        "psnr_db": 26.22510520243534,
+        "rd_stream_y": 0.249800862534903,
+        "rd_stream_total": 0.25694197581615297,
+        "effective_std": 0.04120203386992216,
+        "levels": 29.0625,
+        "active": 0.91204833984375,
+        "symbol_change": 0.00463104248046875
+      },
+      "teacher_fd64_ls_2_mean": {
+        "actual_bytes": 1533.6875,
+        "y_bytes": 1403.6875,
+        "byte_error": -0.9375,
+        "lpips": 0.08305409678723663,
+        "dists": 0.08601304888725281,
+        "ms_ssim": 0.888911459594965,
+        "psnr_db": 26.176933020746908,
+        "rd_stream_y": 0.24617400297429412,
+        "rd_stream_total": 0.25331511625554415,
+        "effective_std": 0.039566234685480595,
+        "levels": 27.1875,
+        "active": 0.9022216796875,
+        "symbol_change": 0.004498481750488281
+      },
+      "sup_w32": {
+        "fit": {
+          "r2_8x8": 0.9999979410414118,
+          "cos_8x8": 0.9999990202486515,
+          "mse_8x8": 4.037072520897411e-09,
+          "mse_32x32": 1.8843499286977372e-09,
+          "parameters": 13953,
+          "width": 32,
+          "train_curve": [
+            {
+              "step": 1,
+              "mse_loss": 0.0027775331400334835,
+              "r2_8x8": 0.15124252925724851,
+              "cos_8x8": 0.4264235128648579
+            },
+            {
+              "step": 100,
+              "mse_loss": 2.2398048713512253e-06,
+              "r2_8x8": 0.9987002104434365,
+              "cos_8x8": 0.9993765577673912
+            },
+            {
+              "step": 200,
+              "mse_loss": 2.239549701243959e-08,
+              "r2_8x8": 0.9999887103679983,
+              "cos_8x8": 0.9999943971633911
+            },
+            {
+              "step": 300,
+              "mse_loss": 6.064314383991132e-09,
+              "r2_8x8": 0.9999969328532046,
+              "cos_8x8": 0.9999984875321388
+            },
+            {
+              "step": 400,
+              "mse_loss": 4.045876966785045e-09,
+              "r2_8x8": 0.9999979410414118,
+              "cos_8x8": 0.9999990202486515
+            }
+          ]
+        },
+        "train_stream_2B": {
+          "actual_bytes": 1533.75,
+          "y_bytes": 1403.75,
+          "byte_error": -0.875,
+          "lpips": 0.08328657352831215,
+          "dists": 0.08631971850991249,
+          "ms_ssim": 0.8889188580214977,
+          "psnr_db": 26.180337797750067,
+          "rd_stream_y": 0.2467165825655684,
+          "rd_stream_total": 0.2538576958468184,
+          "effective_std": 0.0395658768247813,
+          "levels": 27.1875,
+          "active": 0.90203857421875,
+          "symbol_change": 0.004492759704589844
+        },
+        "byte_error_summary": {
+          "overhead_included": true,
+          "n_total": 16,
+          "mean_actual_bytes": 1533.75,
+          "mean_native_bytes": 1534.625,
+          "mean_byte_err": -0.875,
+          "mean_abs_byte_err": 2.0,
+          "max_abs_byte_err": 5,
+          "n_exact": 3,
+          "n_over": 4,
+          "n_under": 9,
+          "n_within_tol": 16,
+          "byte_tolerance": 8
+        },
+        "symbol_flips": {
+          "symbol_agreement": 0.9999651908874512,
+          "teacher_flip_rate": 0.004401683807373047,
+          "student_flip_rate": 0.0043964385986328125,
+          "teacher_flip_count": 576.9375,
+          "student_flip_count": 576.25,
+          "loc_flip_precision": 0.9971779089970114,
+          "loc_flip_recall": 0.9964450674286857,
+          "flip_precision": 0.9971779089970114,
+          "flip_recall": 0.9964450674286857,
+          "flip_f1": 0.9968089898183856,
+          "rd_gap_vs_teacher": 0.000542579591274267
+        },
+        "hz_roundtrip_verified": true
+      },
+      "sup_w64": {
+        "fit": {
+          "r2_8x8": 0.9999998871671097,
+          "cos_8x8": 0.999999962747097,
+          "mse_8x8": 2.2088488048181698e-10,
+          "mse_32x32": 1.1363614986058951e-10,
+          "parameters": 46081,
+          "width": 64,
+          "train_curve": [
+            {
+              "step": 1,
+              "mse_loss": 0.0027775331400334835,
+              "r2_8x8": 0.18201141727448383,
+              "cos_8x8": 0.4578095469623804
+            },
+            {
+              "step": 100,
+              "mse_loss": 1.207192212859809e-06,
+              "r2_8x8": 0.9994477191834459,
+              "cos_8x8": 0.9997268058359623
+            },
+            {
+              "step": 200,
+              "mse_loss": 2.0008044110397805e-09,
+              "r2_8x8": 0.9999990097180236,
+              "cos_8x8": 0.9999995268881321
+            },
+            {
+              "step": 300,
+              "mse_loss": 3.5524444497170293e-10,
+              "r2_8x8": 0.99999981417277,
+              "cos_8x8": 0.9999999366700649
+            },
+            {
+              "step": 400,
+              "mse_loss": 2.2189429460528487e-10,
+              "r2_8x8": 0.9999998871671097,
+              "cos_8x8": 0.999999962747097
+            }
+          ]
+        },
+        "train_stream_2B": {
+          "actual_bytes": 1533.75,
+          "y_bytes": 1403.75,
+          "byte_error": -0.875,
+          "lpips": 0.0830215843161568,
+          "dists": 0.08600268140435219,
+          "ms_ssim": 0.8888928182423115,
+          "psnr_db": 26.17599316063132,
+          "rd_stream_y": 0.24613455624785274,
+          "rd_stream_total": 0.25327566952910274,
+          "effective_std": 0.039563064579851925,
+          "levels": 27.1875,
+          "active": 0.902099609375,
+          "symbol_change": 0.004497528076171875
+        },
+        "byte_error_summary": {
+          "overhead_included": true,
+          "n_total": 16,
+          "mean_actual_bytes": 1533.75,
+          "mean_native_bytes": 1534.625,
+          "mean_byte_err": -0.875,
+          "mean_abs_byte_err": 1.875,
+          "max_abs_byte_err": 5,
+          "n_exact": 4,
+          "n_over": 4,
+          "n_under": 8,
+          "n_within_tol": 16,
+          "byte_tolerance": 8
+        },
+        "symbol_flips": {
+          "symbol_agreement": 0.9999942779541016,
+          "teacher_flip_rate": 0.004401683807373047,
+          "student_flip_rate": 0.004400730133056641,
+          "teacher_flip_count": 576.9375,
+          "student_flip_count": 576.8125,
+          "loc_flip_precision": 0.9995549157904666,
+          "loc_flip_recall": 0.9994378749009559,
+          "flip_precision": 0.9995549157904666,
+          "flip_recall": 0.9994378749009559,
+          "flip_f1": 0.9994963404484836,
+          "rd_gap_vs_teacher": -3.944672644138128e-05
+        },
+        "hz_roundtrip_verified": true
+      },
+      "sup_w128": {
+        "fit": {
+          "r2_8x8": 0.9999998306502756,
+          "cos_8x8": 0.9999999180436134,
+          "mse_8x8": 3.300768766385104e-10,
+          "mse_32x32": 1.5928927003371757e-10,
+          "parameters": 165633,
+          "width": 128,
+          "train_curve": [
+            {
+              "step": 1,
+              "mse_loss": 0.0027775331400334835,
+              "r2_8x8": 0.22489322433785108,
+              "cos_8x8": 0.49400174990296364
+            },
+            {
+              "step": 100,
+              "mse_loss": 1.0067988114315085e-05,
+              "r2_8x8": 0.9967911034737591,
+              "cos_8x8": 0.9988413937389851
+            },
+            {
+              "step": 200,
+              "mse_loss": 4.514671303468276e-09,
+              "r2_8x8": 0.9999978260806817,
+              "cos_8x8": 0.9999988898634911
+            },
+            {
+              "step": 300,
+              "mse_loss": 6.216024361904715e-10,
+              "r2_8x8": 0.9999996887377043,
+              "cos_8x8": 0.9999998919665813
+            },
+            {
+              "step": 400,
+              "mse_loss": 3.2896668722415257e-10,
+              "r2_8x8": 0.9999998306502756,
+              "cos_8x8": 0.9999999180436134
+            }
+          ]
+        },
+        "train_stream_2B": {
+          "actual_bytes": 1533.375,
+          "y_bytes": 1403.375,
+          "byte_error": -1.25,
+          "lpips": 0.0830851144855842,
+          "dists": 0.08609623834490776,
+          "ms_ssim": 0.8889548443257809,
+          "psnr_db": 26.172748039114605,
+          "rd_stream_y": 0.24627104399260133,
+          "rd_stream_total": 0.25341215727385136,
+          "effective_std": 0.03956720931455493,
+          "levels": 27.1875,
+          "active": 0.90228271484375,
+          "symbol_change": 0.0044841766357421875
+        },
+        "byte_error_summary": {
+          "overhead_included": true,
+          "n_total": 16,
+          "mean_actual_bytes": 1533.375,
+          "mean_native_bytes": 1534.625,
+          "mean_byte_err": -1.25,
+          "mean_abs_byte_err": 2.0,
+          "max_abs_byte_err": 5,
+          "n_exact": 4,
+          "n_over": 3,
+          "n_under": 9,
+          "n_within_tol": 16,
+          "byte_tolerance": 8
+        },
+        "symbol_flips": {
+          "symbol_agreement": 0.9997797012329102,
+          "teacher_flip_rate": 0.004401683807373047,
+          "student_flip_rate": 0.0043773651123046875,
+          "teacher_flip_count": 576.9375,
+          "student_flip_count": 573.75,
+          "loc_flip_precision": 0.9873736270139557,
+          "loc_flip_recall": 0.9847933126049513,
+          "flip_precision": 0.9871898034845439,
+          "flip_recall": 0.9846175862694311,
+          "flip_f1": 0.9858783208220199,
+          "rd_gap_vs_teacher": 9.704101830721248e-05
+        },
+        "hz_roundtrip_verified": true
+      }
+    }
+  },
+  "dev_val_evals_nmax": {
+    "sup_w32": {
+      "means": {
+        "native": {
+          "actual_bytes": 1804.1,
+          "bpp": 0.0550567626953125,
+          "y_bytes": 1676.1,
+          "z_bytes": 112.0,
+          "header_bytes": 16.0,
+          "lpips": 0.10269954539835453,
+          "dists": 0.09024379849433899,
+          "ms_ssim": 0.8874808520078659,
+          "psnr_db": 24.00958413068718
+        },
+        "uniform_0": {
+          "actual_bytes": 1804.1,
+          "bpp": 0.0550567626953125,
+          "y_bytes": 1676.1,
+          "z_bytes": 112.0,
+          "header_bytes": 16.0,
+          "lpips": 0.10269954539835453,
+          "dists": 0.09024379849433899,
+          "ms_ssim": 0.8874808520078659,
+          "psnr_db": 24.00958413068718,
+          "effective_std": 0.0,
+          "levels": 1.0,
+          "active": 0.0,
+          "symbol_change": 0.0
+        },
+        "uniform_2": {
+          "actual_bytes": 1805.95,
+          "bpp": 0.05511322021484375,
+          "y_bytes": 1675.95,
+          "z_bytes": 112.0,
+          "header_bytes": 18.0,
+          "lpips": 0.10283713564276695,
+          "dists": 0.08999088108539581,
+          "ms_ssim": 0.8875278413295746,
+          "psnr_db": 24.008495453662135,
+          "effective_std": 0.0,
+          "levels": 1.0,
+          "active": 0.0,
+          "symbol_change": 0.0
+        },
+        "hz_0": {
+          "actual_bytes": 1809.9,
+          "bpp": 0.0552337646484375,
+          "y_bytes": 1681.9,
+          "z_bytes": 112.0,
+          "header_bytes": 16.0,
+          "lpips": 0.10192830329760909,
+          "dists": 0.08892129361629486,
+          "ms_ssim": 0.8878312915563583,
+          "psnr_db": 23.99203285372993,
+          "effective_std": 0.038136064726859334,
+          "levels": 29.55,
+          "active": 0.9091796875,
+          "symbol_change": 0.005504989624023437
+        },
+        "hz_2": {
+          "actual_bytes": 1803.6,
+          "bpp": 0.05504150390625,
+          "y_bytes": 1673.6,
+          "z_bytes": 112.0,
+          "header_bytes": 18.0,
+          "lpips": 0.10199431888759136,
+          "dists": 0.088982692360878,
+          "ms_ssim": 0.8876195847988129,
+          "psnr_db": 23.99562394232749,
+          "effective_std": 0.03814449571073055,
+          "levels": 29.45,
+          "active": 0.90546875,
+          "symbol_change": 0.005510711669921875
+        }
+      },
+      "paired": {
+        "hz_0__native": {
+          "n": 20,
+          "excluded": [],
+          "lpips": {
+            "delta": -0.0007712421007454396,
+            "ci95": [
+              -0.0018857427942566573,
+              0.0003774724970571694
+            ],
+            "wins": 14
+          },
+          "relative_lpips_gain": 0.007509693424191166,
+          "dists": {
+            "delta": -0.0013225048780441285,
+            "ci95": [
+              -0.0033838758617639538,
+              0.0006082729250192634
+            ],
+            "wins": 11
+          },
+          "ms_ssim": {
+            "delta": 0.0003504395484924316,
+            "ci95": [
+              -0.0003605735301971435,
+              0.0010725807398557661
+            ],
+            "wins": 12
+          },
+          "psnr_db": {
+            "delta": -0.017551276957250294,
+            "ci95": [
+              -0.05889600634118496,
+              0.02218984158523793
+            ],
+            "wins": 8
+          },
+          "actual_bytes": {
+            "delta": 5.8,
+            "ci95": [
+              0.7,
+              10.9
+            ]
+          },
+          "relative_dists_gain": 0.014654800663417178,
+          "relative_actual_bytes_gain": -0.0032148993958205363
+        },
+        "hz_0__uniform_0": {
+          "n": 20,
+          "excluded": [],
+          "lpips": {
+            "delta": -0.0007712421007454396,
+            "ci95": [
+              -0.0018857427942566573,
+              0.0003774724970571694
+            ],
+            "wins": 14
+          },
+          "relative_lpips_gain": 0.007509693424191166,
+          "dists": {
+            "delta": -0.0013225048780441285,
+            "ci95": [
+              -0.0033838758617639538,
+              0.0006082729250192634
+            ],
+            "wins": 11
+          },
+          "ms_ssim": {
+            "delta": 0.0003504395484924316,
+            "ci95": [
+              -0.0003605735301971435,
+              0.0010725807398557661
+            ],
+            "wins": 12
+          },
+          "psnr_db": {
+            "delta": -0.017551276957250294,
+            "ci95": [
+              -0.05889600634118496,
+              0.02218984158523793
+            ],
+            "wins": 8
+          },
+          "actual_bytes": {
+            "delta": 5.8,
+            "ci95": [
+              0.7,
+              10.9
+            ]
+          },
+          "relative_dists_gain": 0.014654800663417178,
+          "relative_actual_bytes_gain": -0.0032148993958205363
+        },
+        "hz_2__native": {
+          "n": 20,
+          "excluded": [],
+          "lpips": {
+            "delta": -0.0007052265107631683,
+            "ci95": [
+              -0.0018725617229938506,
+              0.0004161398764699691
+            ],
+            "wins": 10
+          },
+          "relative_lpips_gain": 0.0068668902868821435,
+          "dists": {
+            "delta": -0.0012611061334609984,
+            "ci95": [
+              -0.0036245740205049512,
+              0.001062236651778221
+            ],
+            "wins": 13
+          },
+          "ms_ssim": {
+            "delta": 0.00013873279094696046,
+            "ci95": [
+              -0.0005282513797283173,
+              0.0008062323927879332
+            ],
+            "wins": 11
+          },
+          "psnr_db": {
+            "delta": -0.013960188359689773,
+            "ci95": [
+              -0.062006086864508016,
+              0.041096515585211824
+            ],
+            "wins": 6
+          },
+          "actual_bytes": {
+            "delta": -0.5,
+            "ci95": [
+              -1.551249999999999,
+              0.6
+            ]
+          },
+          "relative_dists_gain": 0.013974435412757003,
+          "relative_actual_bytes_gain": 0.0002771464996397244
+        },
+        "hz_2__uniform_2": {
+          "n": 20,
+          "excluded": [],
+          "lpips": {
+            "delta": -0.0008428167551755905,
+            "ci95": [
+              -0.001976127177476883,
+              0.00024936377070844173
+            ],
+            "wins": 11
+          },
+          "relative_lpips_gain": 0.008195645959095388,
+          "dists": {
+            "delta": -0.0010081887245178222,
+            "ci95": [
+              -0.0033477693051099777,
+              0.0012600259482860564
+            ],
+            "wins": 13
+          },
+          "ms_ssim": {
+            "delta": 9.174346923828125e-05,
+            "ci95": [
+              -0.0005729810893535614,
+              0.0007549289613962172
+            ],
+            "wins": 11
+          },
+          "psnr_db": {
+            "delta": -0.012871511334643948,
+            "ci95": [
+              -0.060880607044642765,
+              0.04219127570794414
+            ],
+            "wins": 6
+          },
+          "actual_bytes": {
+            "delta": -2.35,
+            "ci95": [
+              -3.5,
+              -1.2
+            ]
+          },
+          "relative_dists_gain": 0.011203232064825652,
+          "relative_actual_bytes_gain": 0.0013012541875466743
+        }
+      },
+      "images": [
+        "0831.png",
+        "0832.png",
+        "0833.png",
+        "0834.png",
+        "0835.png",
+        "0836.png",
+        "0837.png",
+        "0838.png",
+        "0839.png",
+        "0840.png",
+        "0841.png",
+        "0842.png",
+        "0843.png",
+        "0844.png",
+        "0845.png",
+        "0846.png",
+        "0847.png",
+        "0848.png",
+        "0849.png",
+        "0850.png"
+      ]
+    },
+    "sup_w64": {
+      "means": {
+        "native": {
+          "actual_bytes": 1804.1,
+          "bpp": 0.0550567626953125,
+          "y_bytes": 1676.1,
+          "z_bytes": 112.0,
+          "header_bytes": 16.0,
+          "lpips": 0.10269954539835453,
+          "dists": 0.09024379849433899,
+          "ms_ssim": 0.8874808520078659,
+          "psnr_db": 24.00958413068718
+        },
+        "uniform_0": {
+          "actual_bytes": 1804.1,
+          "bpp": 0.0550567626953125,
+          "y_bytes": 1676.1,
+          "z_bytes": 112.0,
+          "header_bytes": 16.0,
+          "lpips": 0.10269954539835453,
+          "dists": 0.09024379849433899,
+          "ms_ssim": 0.8874808520078659,
+          "psnr_db": 24.00958413068718,
+          "effective_std": 0.0,
+          "levels": 1.0,
+          "active": 0.0,
+          "symbol_change": 0.0
+        },
+        "uniform_2": {
+          "actual_bytes": 1805.95,
+          "bpp": 0.05511322021484375,
+          "y_bytes": 1675.95,
+          "z_bytes": 112.0,
+          "header_bytes": 18.0,
+          "lpips": 0.10283713564276695,
+          "dists": 0.08999088108539581,
+          "ms_ssim": 0.8875278413295746,
+          "psnr_db": 24.008495453662135,
+          "effective_std": 0.0,
+          "levels": 1.0,
+          "active": 0.0,
+          "symbol_change": 0.0
+        },
+        "hz_0": {
+          "actual_bytes": 1809.4,
+          "bpp": 0.055218505859375,
+          "y_bytes": 1681.4,
+          "z_bytes": 112.0,
+          "header_bytes": 16.0,
+          "lpips": 0.10261528985574841,
+          "dists": 0.09218756854534149,
+          "ms_ssim": 0.887787264585495,
+          "psnr_db": 24.022785952377177,
+          "effective_std": 0.033458515722304585,
+          "levels": 25.3,
+          "active": 0.898828125,
+          "symbol_change": 0.005105209350585937
+        },
+        "hz_2": {
+          "actual_bytes": 1804.7,
+          "bpp": 0.0550750732421875,
+          "y_bytes": 1674.7,
+          "z_bytes": 112.0,
+          "header_bytes": 18.0,
+          "lpips": 0.10226153470575809,
+          "dists": 0.09179434776306153,
+          "ms_ssim": 0.8873544096946716,
+          "psnr_db": 24.012427471759263,
+          "effective_std": 0.03344500875100494,
+          "levels": 24.75,
+          "active": 0.8884765625,
+          "symbol_change": 0.005129241943359375
+        }
+      },
+      "paired": {
+        "hz_0__native": {
+          "n": 20,
+          "excluded": [],
+          "lpips": {
+            "delta": -8.425554260611534e-05,
+            "ci95": [
+              -0.001016351580619812,
+              0.0008926907926797865
+            ],
+            "wins": 10
+          },
+          "relative_lpips_gain": 0.000820408135978612,
+          "dists": {
+            "delta": 0.0019437700510025024,
+            "ci95": [
+              -4.225246608257293e-05,
+              0.004284613505005836
+            ],
+            "wins": 8
+          },
+          "ms_ssim": {
+            "delta": 0.00030641257762908936,
+            "ci95": [
+              -0.0003419315814971924,
+              0.0009408298134803767
+            ],
+            "wins": 12
+          },
+          "psnr_db": {
+            "delta": 0.013201821689992954,
+            "ci95": [
+              -0.038199177963149054,
+              0.06466617080123656
+            ],
+            "wins": 11
+          },
+          "actual_bytes": {
+            "delta": 5.3,
+            "ci95": [
+              0.65,
+              10.25
+            ]
+          },
+          "relative_dists_gain": -0.021539098347288954,
+          "relative_actual_bytes_gain": -0.002937752896180923
+        },
+        "hz_0__uniform_0": {
+          "n": 20,
+          "excluded": [],
+          "lpips": {
+            "delta": -8.425554260611534e-05,
+            "ci95": [
+              -0.001016351580619812,
+              0.0008926907926797865
+            ],
+            "wins": 10
+          },
+          "relative_lpips_gain": 0.000820408135978612,
+          "dists": {
+            "delta": 0.0019437700510025024,
+            "ci95": [
+              -4.225246608257293e-05,
+              0.004284613505005836
+            ],
+            "wins": 8
+          },
+          "ms_ssim": {
+            "delta": 0.00030641257762908936,
+            "ci95": [
+              -0.0003419315814971924,
+              0.0009408298134803767
+            ],
+            "wins": 12
+          },
+          "psnr_db": {
+            "delta": 0.013201821689992954,
+            "ci95": [
+              -0.038199177963149054,
+              0.06466617080123656
+            ],
+            "wins": 11
+          },
+          "actual_bytes": {
+            "delta": 5.3,
+            "ci95": [
+              0.65,
+              10.25
+            ]
+          },
+          "relative_dists_gain": -0.021539098347288954,
+          "relative_actual_bytes_gain": -0.002937752896180923
+        },
+        "hz_2__native": {
+          "n": 20,
+          "excluded": [],
+          "lpips": {
+            "delta": -0.00043801069259643557,
+            "ci95": [
+              -0.0014468286000192164,
+              0.0005877444753423332
+            ],
+            "wins": 12
+          },
+          "relative_lpips_gain": 0.004264972068741546,
+          "dists": {
+            "delta": 0.0015505492687225343,
+            "ci95": [
+              -0.001006871685385704,
+              0.0044615786522626865
+            ],
+            "wins": 9
+          },
+          "ms_ssim": {
+            "delta": -0.0001264423131942749,
+            "ci95": [
+              -0.0007657772302627563,
+              0.0004949420690536499
+            ],
+            "wins": 10
+          },
+          "psnr_db": {
+            "delta": 0.0028433410720820618,
+            "ci95": [
+              -0.05829529631304967,
+              0.06983485611784357
+            ],
+            "wins": 9
+          },
+          "actual_bytes": {
+            "delta": 0.6,
+            "ci95": [
+              -0.75,
+              1.95
+            ]
+          },
+          "relative_dists_gain": -0.01718178195723663,
+          "relative_actual_bytes_gain": -0.00033257579956758043
+        },
+        "hz_2__uniform_2": {
+          "n": 19,
+          "excluded": [
+            "0836.png"
+          ],
+          "lpips": {
+            "delta": -0.0004914171601596632,
+            "ci95": [
+              -0.0015823120545399817,
+              0.000611153891996333
+            ],
+            "wins": 11
+          },
+          "relative_lpips_gain": 0.004814985562662355,
+          "dists": {
+            "delta": 0.0009609335347225791,
+            "ci95": [
+              -0.001188707194830242,
+              0.0033459828088158055
+            ],
+            "wins": 8
+          },
+          "ms_ssim": {
+            "delta": -6.032931177239669e-05,
+            "ci95": [
+              -0.0006913861946055763,
+              0.0005668060559975473
+            ],
+            "wins": 10
+          },
+          "psnr_db": {
+            "delta": 0.003914513062379362,
+            "ci95": [
+              -0.05994213184650477,
+              0.07395385401707616
+            ],
+            "wins": 8
+          },
+          "actual_bytes": {
+            "delta": -0.8421052631578947,
+            "ci95": [
+              -2.1052631578947367,
+              0.42105263157894735
+            ]
+          },
+          "relative_dists_gain": -0.010706801133002486,
+          "relative_actual_bytes_gain": 0.00046610539808311646
+        }
+      },
+      "images": [
+        "0831.png",
+        "0832.png",
+        "0833.png",
+        "0834.png",
+        "0835.png",
+        "0836.png",
+        "0837.png",
+        "0838.png",
+        "0839.png",
+        "0840.png",
+        "0841.png",
+        "0842.png",
+        "0843.png",
+        "0844.png",
+        "0845.png",
+        "0846.png",
+        "0847.png",
+        "0848.png",
+        "0849.png",
+        "0850.png"
+      ]
+    },
+    "sup_w128": {
+      "means": {
+        "native": {
+          "actual_bytes": 1804.1,
+          "bpp": 0.0550567626953125,
+          "y_bytes": 1676.1,
+          "z_bytes": 112.0,
+          "header_bytes": 16.0,
+          "lpips": 0.10269954539835453,
+          "dists": 0.09024379849433899,
+          "ms_ssim": 0.8874808520078659,
+          "psnr_db": 24.00958413068718
+        },
+        "uniform_0": {
+          "actual_bytes": 1804.1,
+          "bpp": 0.0550567626953125,
+          "y_bytes": 1676.1,
+          "z_bytes": 112.0,
+          "header_bytes": 16.0,
+          "lpips": 0.10269954539835453,
+          "dists": 0.09024379849433899,
+          "ms_ssim": 0.8874808520078659,
+          "psnr_db": 24.00958413068718,
+          "effective_std": 0.0,
+          "levels": 1.0,
+          "active": 0.0,
+          "symbol_change": 0.0
+        },
+        "uniform_2": {
+          "actual_bytes": 1805.95,
+          "bpp": 0.05511322021484375,
+          "y_bytes": 1675.95,
+          "z_bytes": 112.0,
+          "header_bytes": 18.0,
+          "lpips": 0.10283713564276695,
+          "dists": 0.08999088108539581,
+          "ms_ssim": 0.8875278413295746,
+          "psnr_db": 24.008495453662135,
+          "effective_std": 0.0,
+          "levels": 1.0,
+          "active": 0.0,
+          "symbol_change": 0.0
+        },
+        "hz_0": {
+          "actual_bytes": 1808.4,
+          "bpp": 0.05518798828125,
+          "y_bytes": 1680.4,
+          "z_bytes": 112.0,
+          "header_bytes": 16.0,
+          "lpips": 0.10177927426993846,
+          "dists": 0.09051991999149323,
+          "ms_ssim": 0.8874994784593582,
+          "psnr_db": 24.008563858803655,
+          "effective_std": 0.03126878580078483,
+          "levels": 23.55,
+          "active": 0.885693359375,
+          "symbol_change": 0.004860305786132812
+        },
+        "hz_2": {
+          "actual_bytes": 1802.5,
+          "bpp": 0.0550079345703125,
+          "y_bytes": 1672.5,
+          "z_bytes": 112.0,
+          "header_bytes": 18.0,
+          "lpips": 0.10157776679843664,
+          "dists": 0.090887913107872,
+          "ms_ssim": 0.8873026162385941,
+          "psnr_db": 24.008942704031703,
+          "effective_std": 0.03127198396250606,
+          "levels": 23.05,
+          "active": 0.871435546875,
+          "symbol_change": 0.004940032958984375
+        }
+      },
+      "paired": {
+        "hz_0__native": {
+          "n": 20,
+          "excluded": [],
+          "lpips": {
+            "delta": -0.0009202711284160614,
+            "ci95": [
+              -0.0021856566378846763,
+              0.0001795193506404754
+            ],
+            "wins": 12
+          },
+          "relative_lpips_gain": 0.008960810146203535,
+          "dists": {
+            "delta": 0.00027612149715423585,
+            "ci95": [
+              -0.002027532458305359,
+              0.002637599185109138
+            ],
+            "wins": 10
+          },
+          "ms_ssim": {
+            "delta": 1.862645149230957e-05,
+            "ci95": [
+              -0.0005891942977905274,
+              0.00063117116689682
+            ],
+            "wins": 11
+          },
+          "psnr_db": {
+            "delta": -0.0010202718835277125,
+            "ci95": [
+              -0.04976976819345574,
+              0.06382399389287534
+            ],
+            "wins": 10
+          },
+          "actual_bytes": {
+            "delta": 4.3,
+            "ci95": [
+              0.0,
+              8.6
+            ]
+          },
+          "relative_dists_gain": -0.003059728222450264,
+          "relative_actual_bytes_gain": -0.002383459896901474
+        },
+        "hz_0__uniform_0": {
+          "n": 20,
+          "excluded": [],
+          "lpips": {
+            "delta": -0.0009202711284160614,
+            "ci95": [
+              -0.0021856566378846763,
+              0.0001795193506404754
+            ],
+            "wins": 12
+          },
+          "relative_lpips_gain": 0.008960810146203535,
+          "dists": {
+            "delta": 0.00027612149715423585,
+            "ci95": [
+              -0.002027532458305359,
+              0.002637599185109138
+            ],
+            "wins": 10
+          },
+          "ms_ssim": {
+            "delta": 1.862645149230957e-05,
+            "ci95": [
+              -0.0005891942977905274,
+              0.00063117116689682
+            ],
+            "wins": 11
+          },
+          "psnr_db": {
+            "delta": -0.0010202718835277125,
+            "ci95": [
+              -0.04976976819345574,
+              0.06382399389287534
+            ],
+            "wins": 10
+          },
+          "actual_bytes": {
+            "delta": 4.3,
+            "ci95": [
+              0.0,
+              8.6
+            ]
+          },
+          "relative_dists_gain": -0.003059728222450264,
+          "relative_actual_bytes_gain": -0.002383459896901474
+        },
+        "hz_2__native": {
+          "n": 20,
+          "excluded": [],
+          "lpips": {
+            "delta": -0.0011217785999178887,
+            "ci95": [
+              -0.0019737885100767016,
+              -0.00023529577068984563
+            ],
+            "wins": 14
+          },
+          "relative_lpips_gain": 0.01092291689867475,
+          "dists": {
+            "delta": 0.0006441146135330201,
+            "ci95": [
+              -0.0010836157947778703,
+              0.00256042830646038
+            ],
+            "wins": 9
+          },
+          "ms_ssim": {
+            "delta": -0.0001782357692718506,
+            "ci95": [
+              -0.0008176801353693008,
+              0.00046817906200885757
+            ],
+            "wins": 9
+          },
+          "psnr_db": {
+            "delta": -0.0006414266554781278,
+            "ci95": [
+              -0.04365695117826555,
+              0.04930940047182175
+            ],
+            "wins": 8
+          },
+          "actual_bytes": {
+            "delta": -1.6,
+            "ci95": [
+              -2.65,
+              -0.55
+            ]
+          },
+          "relative_dists_gain": -0.007137494479173778,
+          "relative_actual_bytes_gain": 0.0008868687988470292
+        },
+        "hz_2__uniform_2": {
+          "n": 19,
+          "excluded": [
+            "0839.png"
+          ],
+          "lpips": {
+            "delta": -0.0012061915507442073,
+            "ci95": [
+              -0.0021161729813014207,
+              -0.00025918494517865944
+            ],
+            "wins": 13
+          },
+          "relative_lpips_gain": 0.011722038447571581,
+          "dists": {
+            "delta": 0.0008148770583303351,
+            "ci95": [
+              -0.0010595316949643587,
+              0.0028825030515068455
+            ],
+            "wins": 8
+          },
+          "ms_ssim": {
+            "delta": -0.0001710778788516396,
+            "ci95": [
+              -0.0008404322360691271,
+              0.0005245203250332882
+            ],
+            "wins": 9
+          },
+          "psnr_db": {
+            "delta": -0.002394634891496588,
+            "ci95": [
+              -0.04572962406617577,
+              0.04996549803585355
+            ],
+            "wins": 8
+          },
+          "actual_bytes": {
+            "delta": -3.1578947368421053,
+            "ci95": [
+              -4.157894736842105,
+              -2.1052631578947367
+            ]
+          },
+          "relative_dists_gain": -0.009144858428715485,
+          "relative_actual_bytes_gain": 0.0017435271554354648
+        }
+      },
+      "images": [
+        "0831.png",
+        "0832.png",
+        "0833.png",
+        "0834.png",
+        "0835.png",
+        "0836.png",
+        "0837.png",
+        "0838.png",
+        "0839.png",
+        "0840.png",
+        "0841.png",
+        "0842.png",
+        "0843.png",
+        "0844.png",
+        "0845.png",
+        "0846.png",
+        "0847.png",
+        "0848.png",
+        "0849.png",
+        "0850.png"
+      ]
+    }
+  }
+}
