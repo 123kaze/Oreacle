@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ssh *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(ls *)",
+      "Bash(du *)",
+      "Bash(df *)",
+      "Bash(shasum *)",
+      "Bash(python -m compileall *)",
+      "Bash(.venv/bin/python -m compileall *)",
+      "Bash(bash -n *)"
+    ]
+  }
+}
