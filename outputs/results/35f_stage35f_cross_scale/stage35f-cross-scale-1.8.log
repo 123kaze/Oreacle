@@ -1,0 +1,65 @@
+[INFO] using lora to Unet
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading pretrained model LPIPS from /root/autodl-tmp/diffeic-smoke/torch-cache/hub/checkpoints/LPIPS_v0.1_alex-df73285e.pth
+/root/autodl-tmp/diffeic-smoke/runtime/lib/python3.12/site-packages/pyiqa/archs/arch_util.py:55: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(model_path, map_location=torch.device('cpu'))
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=VGG16_Weights.IMAGENET1K_V1`. You can also use `weights=VGG16_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading pretrained model DISTS from /root/autodl-tmp/diffeic-smoke/torch-cache/hub/checkpoints/DISTS_weights-f5e65c96.pth
+[35F-Check] cache .bin bit-exact & all 32 s=0 actions match E0 (max_diff=1.86e-10) & E2_reused=True PASSED!
+[35F  1/8] 0691.png s*=+0 | 2B: upd0=0.16450 F0=0.16209 F1=0.15974 F2=0.15796 F3=0.16109 F4=0.16304 LOSO=0.16246 E2=0.16209
+[35F  2/8] 0752.png s*=+1 | 2B: upd0=0.30460 F0=0.30953 F1=0.32165 F2=0.31404 F3=0.31225 F4=0.30460 LOSO=0.31176 E2=0.30460
+[35F  3/8] 0215.png s*=+3 | 2B: upd0=0.13344 F0=0.13115 F1=0.13175 F2=0.13261 F3=0.13075 F4=0.13289 LOSO=0.13075 E2=0.12774
+[35F  4/8] 0223.png s*=+1 | 2B: upd0=0.26754 F0=0.26472 F1=0.26632 F2=0.26231 F3=0.26736 F4=0.26785 LOSO=0.26548 E2=0.26483
+[35F  5/8] 0659.png s*=+0 | 2B: upd0=0.42398 F0=0.42525 F1=0.42231 F2=0.42014 F3=0.42403 F4=0.42451 LOSO=0.42866 E2=0.42041
+[35F  6/8] 0660.png s*=-1 | 2B: upd0=0.28740 F0=0.28725 F1=0.29202 F2=0.29083 F3=0.28991 F4=0.28804 LOSO=0.28972 E2=0.29133
+[35F  7/8] 0280.png s*=+2 | 2B: upd0=0.27270 F0=0.27314 F1=0.27191 F2=0.27553 F3=0.28085 F4=0.27458 LOSO=0.27569 E2=0.27322
+[35F  8/8] 0396.png s*=+4 | 2B: upd0=0.12776 F0=0.13186 F1=0.13100 F2=0.12842 F3=0.12804 F4=0.12742 LOSO=0.12821 E2=0.12706
+[35F LOSO NONZERO SUMMARY] {
+  "action_pearson_pooled": {
+    "LOSO_mean6_avg": -0.18359348035868492,
+    "F0_s0_avg": -0.05216932686174723,
+    "nearest_single_avg": 0.03110434665267373,
+    "delta_LOSO_minus_F0": -0.1314241534969377
+  },
+  "action_spearman_pooled": {
+    "LOSO_mean6_avg": -0.147698867971313,
+    "F0_s0_avg": -0.03595967326619363,
+    "nearest_single_avg": 0.0054543850614175654,
+    "delta_LOSO_minus_F0": -0.1117391947051194
+  },
+  "pos_neg_sign_agreement": {
+    "LOSO_mean6_avg": 0.4765625,
+    "F0_s0_avg": 0.49609375,
+    "nearest_single_avg": 0.5006510416666666,
+    "delta_LOSO_minus_F0": -0.01953125
+  },
+  "best_action_3way_agreement": {
+    "LOSO_mean6_avg": 0.3346354166666667,
+    "F0_s0_avg": 0.359375,
+    "nearest_single_avg": 0.37109375,
+    "delta_LOSO_minus_F0": -0.024739583333333315
+  },
+  "direction_2way_agreement_nontied": {
+    "LOSO_mean6_avg": 0.5143229166666666,
+    "F0_s0_avg": 0.5169270833333334,
+    "nearest_single_avg": 0.5104166666666666,
+    "delta_LOSO_minus_F0": -0.0026041666666667407
+  },
+  "topk_overlap_k4": {
+    "LOSO_mean6_avg": 0.25,
+    "F0_s0_avg": 0.2708333333333333,
+    "nearest_single_avg": 0.234375,
+    "delta_LOSO_minus_F0": -0.020833333333333315
+  },
+  "topk_overlap_k8": {
+    "LOSO_mean6_avg": 0.4088541666666667,
+    "F0_s0_avg": 0.3828125,
+    "nearest_single_avg": 0.4010416666666667,
+    "delta_LOSO_minus_F0": 0.026041666666666685
+  }
+}
+STAGE 35F COMPLETE
