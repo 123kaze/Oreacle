@@ -32,6 +32,7 @@
 import argparse
 import hashlib
 import importlib.util
+from itertools import combinations
 import json
 import math
 from pathlib import Path
@@ -214,8 +215,16 @@ def load_and_verify_stage36b_s_dataset(stage36b_dir):
 
 # ------------------------- 2. V1 物理先验-动作交互特征与 V2/V3 轻量联合动作价值网络 -------------------------
 
-def extract_physical_interaction_features(item, *, use_prob=True):
-    """提取每张图 × 16 候选的物理先验-动作交互统计特征（零槽位 ID 记忆，并做相对 k=0 差分以保证 V̂_0 ≡ 0）。"""
+def extract_physical_interaction_features(item, *, feature_mode='full'):
+    """提取每张图 × 16 候选的物理统计/先验交互特征（零槽位 ID 记忆，并做相对 k=0 差分以保证 V̂_0 ≡ 0）。
+
+    feature_mode:
+      - 'action_only': 仅候选地图本身 7 维统计（std_8/32, tv_8/32, max_abs_8, l2, is_zero），零显式 H/z/prob6
+      - 'hz': action_only + 显式 H_8 / z_rms / u_B0 交互（共 11 维）
+      - 'full': hz + 显式 prob6(|μ₀|, log σ₀, frac_active) / u_C0 交互（共 16 维）
+    """
+    if feature_mode not in ('action_only', 'hz', 'full'):
+        raise ValueError(f'未知 feature_mode: {feature_mode}')
     h_8 = F.adaptive_avg_pool2d(item['h'], (8, 8))   # [1, 1, 8, 8]
     p6 = item['prob6']                                # [1, 6, 8, 8]
     z_rms = item['feat10'][:, 7:8]                    # [1, 1, 8, 8]
@@ -227,42 +236,51 @@ def extract_physical_interaction_features(item, *, use_prob=True):
         ak = item['cand_grids'][k:k + 1]              # [1, 1, 8, 8]
         ak32 = s32.expand8(ak)
         is_zero = 1.0 if float(ak.abs().max()) < 1e-6 else 0.0
-        base_feats = [
+        act_feats = [
             float(ak.std(unbiased=False)),
             float(ak32.std(unbiased=False)),
             _tv_l1(ak),
             _tv_l1(ak32),
             float(ak.abs().max()),
             float(ak.pow(2).mean().sqrt()),
+            is_zero,
+        ]
+        if feature_mode == 'action_only':
+            rows.append(act_feats)
+            continue
+        hz_feats = [
             _spatial_corr(ak, h_8),
             _spatial_corr(ak, z_rms),
             _spatial_corr(ak, u_b0),
             float((ak - u_b0).pow(2).mean().sqrt()),
-            is_zero,
         ]
-        if use_prob:
-            prob_feats = [
-                _spatial_corr(ak, p6[:, 0:1]),   # |mu0|
-                _spatial_corr(ak, p6[:, 2:3]),   # log sigma0
-                _spatial_corr(ak, p6[:, 4:5]),   # frac active
-                _spatial_corr(ak, u_c0),
-                float((ak - u_c0).pow(2).mean().sqrt()),
-            ]
-            rows.append(base_feats + prob_feats)
-        else:
-            rows.append(base_feats)
+        if feature_mode == 'hz':
+            rows.append(act_feats + hz_feats)
+            continue
+        prob_feats = [
+            _spatial_corr(ak, p6[:, 0:1]),   # |mu0|
+            _spatial_corr(ak, p6[:, 2:3]),   # log sigma0
+            _spatial_corr(ak, p6[:, 4:5]),   # frac active
+            _spatial_corr(ak, u_c0),
+            float((ak - u_c0).pow(2).mean().sqrt()),
+        ]
+        rows.append(act_feats + hz_feats + prob_feats)
     phi = torch.tensor(rows, dtype=torch.float32)  # [16, D]
     return phi - phi[0:1]                          # 规范化基准：k=0 处恒为 0 -> V̂_0 ≡ 0
 
 
-def fit_predict_v1_ridge(train_items, eval_items, *, use_prob=True, ridge_lambda=DEFAULT_RIDGE_LAMBDA):
-    """V1：闭式 Ridge 价值回归（特征标准化统计量与正则仅由训练图像决定，k=0 处严格满足 V̂_0 ≡ 0）。"""
-    X_tr_list = [extract_physical_interaction_features(it, use_prob=use_prob) for it in train_items]
-    y_tr_list = [it['v_rd_vs_uniform_3b'] for it in train_items]
+def fit_predict_v1_ridge(train_items, eval_items, *, feature_mode='full',
+                         use_slot_mean_bias=False, ridge_lambda=DEFAULT_RIDGE_LAMBDA):
+    """V1：闭式 Ridge 价值回归（可选加训练集槽位均值偏置 V̄_k + 条件残差回归；序列化权重与缩放参数）。"""
+    slot_bias = build_v0_mean_scores(train_items) if use_slot_mean_bias else torch.zeros(BANK_SIZE, dtype=torch.float32)
+    slot_bias[0] = 0.0
+
+    X_tr_list = [extract_physical_interaction_features(it, feature_mode=feature_mode) for it in train_items]
+    y_tr_list = [it['v_rd_vs_uniform_3b'] - slot_bias for it in train_items]
     X_tr = torch.cat(X_tr_list, dim=0)  # [N_tr*16, D]
     y_tr = torch.cat(y_tr_list, dim=0)  # [N_tr*16]
 
-    # 注意：X_tr 已经减过 k=0（无截距规范基准），仅做缩放标准化（除以 RMS，保持 0 仍映射到 0！）
+    # X_tr 已经减过 k=0（无截距规范基准），仅做 RMS 缩放（保持 0 仍映射到 0！）
     scale = X_tr.pow(2).mean(dim=0, keepdim=True).sqrt().clamp(min=1e-6)
     Xs = (X_tr / scale).double()
     y64 = y_tr.double()
@@ -274,22 +292,33 @@ def fit_predict_v1_ridge(train_items, eval_items, *, use_prob=True, ridge_lambda
     infer_secs = []
     for it in eval_items:
         t0 = time.perf_counter()
-        phi = extract_physical_interaction_features(it, use_prob=use_prob)
-        v_hat = (phi / scale) @ w
-        v_hat[0] = 0.0  # 浮点精确置零
+        phi = extract_physical_interaction_features(it, feature_mode=feature_mode)
+        v_hat = slot_bias + (phi / scale) @ w
+        v_hat[0] = 0.0  # 精确满足 V̂_0 ≡ 0
         infer_secs.append(float(time.perf_counter() - t0))
         preds.append(v_hat)
-    return preds, infer_secs, {'weight_l2_norm': float(w.norm()), 'n_features': int(d), 'ridge_lambda': float(ridge_lambda)}
+    meta = {
+        'feature_mode': feature_mode,
+        'use_slot_mean_bias': bool(use_slot_mean_bias),
+        'n_features': int(d),
+        'ridge_lambda': float(ridge_lambda),
+        'weight_l2_norm': float(w.norm()),
+        'weights': [float(x) for x in w.tolist()],
+        'feature_rms_scale': [float(x) for x in scale.squeeze(0).tolist()],
+        'slot_mean_bias': [float(x) for x in slot_bias.tolist()] if use_slot_mean_bias else None,
+    }
+    return preds, infer_secs, meta
 
 
 class JointActionValueNet(nn.Module):
-    """轻量级共享先验联合动作 RD 价值预测器（~9.3k 参数，V2/V3 参数量完全一致，显式输入候选图 a_k）。
+    """轻量级共享先验联合动作 RD 价值预测器（9,305 参数，V2/V3 参数量完全一致，显式输入候选图 a_k）。
 
-    采用规范化残差输出：V̂_k = g_θ(C, a_k) - g_θ(C, 0)，结构上严格保证 V̂_0 ≡ 0，
-    消除与动作无关的图像级常数偏置，且不包含任何槽位 ID 查表参数。
+    取消独立 Dropout（dropout=0.0），直接以 cand_grids[0]（全零图）为参考计算：
+      V̂_k = g_θ(C, a_k) - g_θ(C, a_0)
+    在训练态与推理态下均严格保证 V̂_0 ≡ 0，消除图像级常数偏置，不含任何槽位 ID 查表参数。
     """
 
-    def __init__(self, semantic_channels=128, *, use_prob=True, ctx_dim=16, hid_dim=24, dropout=0.10):
+    def __init__(self, semantic_channels=128, *, use_prob=True, ctx_dim=16, hid_dim=24):
         super().__init__()
         self.use_prob = bool(use_prob)
         self.z_proj = nn.Sequential(
@@ -306,9 +335,8 @@ class JointActionValueNet(nn.Module):
             nn.GroupNorm(4, 16),
             nn.SiLU(),
         )
-        # 全局池化 [mean(16), std(16), max(16)] + 4 维显式动作-先验摘要 = 52 维
+        # 全局池化 [mean(16), std(16), max(16)] + 4 维显式动作-先验摘要 = 52 维（无 Dropout，保证训练态 V̂_0≡0）
         self.head = nn.Sequential(
-            nn.Dropout(float(dropout)),
             nn.Linear(16 * 3 + 4, 16),
             nn.SiLU(),
             nn.Linear(16, 1),
@@ -370,7 +398,7 @@ class JointActionValueNet(nn.Module):
         return self.head(torch.cat((p_mean, p_std, p_max, summary), dim=1)).squeeze(-1)
 
     def forward_norm(self, h, z, prob6, cand_grids):
-        """输出规范化尺度下的预测价值 v̂_norm [K]（严格保证 k=0 或全零地图输出 0）。"""
+        """输出规范化尺度下的预测价值 v̂_norm [K]（以 cand_grids[0]=0 为基准，训练态与推理态均严格满足 v̂[0]≡0）。"""
         h8 = F.adaptive_avg_pool2d(h.float(), z.shape[-2:])
         h8_n = ((h8 - self.h_mean) / self.h_std).clamp(-10.0, 10.0)
         if self.use_prob:
@@ -379,26 +407,25 @@ class JointActionValueNet(nn.Module):
             p6_n = torch.zeros((1, 6, *z.shape[-2:]), device=h.device, dtype=torch.float32)
         z_ctx = self.z_proj(z.float())
 
-        zero_map = torch.zeros((1, 1, *z.shape[-2:]), device=h.device, dtype=torch.float32)
-        all_maps = torch.cat((zero_map, cand_grids.float()), dim=0)  # [1+K, 1, 8, 8]
-        raw_scores = self._score_batch_maps(h8_n, p6_n, z_ctx, all_maps)
-        return raw_scores[1:] - raw_scores[0]
+        raw_scores = self._score_batch_maps(h8_n, p6_n, z_ctx, cand_grids.float())
+        return raw_scores - raw_scores[0]
 
     def forward_physical(self, h, z, prob6, cand_grids):
         return self.forward_norm(h, z, prob6, cand_grids) * self.v_scale
 
 
-def compute_joint_value_loss(v_hat_norm, v_true_norm, *, beta_rank=0.0, rank_tau=DEFAULT_RANK_TAU):
-    """物理尺度归一化后的 Huber 回归损失 + 可选图内成对排序损失（仅在 |ΔV| > TIE_EPS 的有效对上计算）。"""
+def compute_joint_value_loss(v_hat_norm, v_true_norm, *, v_scale, beta_rank=0.0, rank_tau=DEFAULT_RANK_TAU):
+    """物理尺度归一化后的 Huber 回归损失 + 可选图内成对排序损失（TIE_EPS 严格按物理 RD 单位判别有效对）。"""
     l_val = F.huber_loss(v_hat_norm, v_true_norm, delta=1.0)
     if float(beta_rank) <= 0.0:
         return l_val, l_val.detach(), torch.tensor(0.0, device=v_hat_norm.device)
 
-    diff_true = v_true_norm.unsqueeze(1) - v_true_norm.unsqueeze(0)   # [K, K]
-    diff_pred = v_hat_norm.unsqueeze(1) - v_hat_norm.unsqueeze(0)     # [K, K]
-    valid = diff_true.abs() > TIE_EPS
+    diff_true_norm = v_true_norm.unsqueeze(1) - v_true_norm.unsqueeze(0)   # [K, K]
+    diff_true_phys = diff_true_norm * v_scale                              # 严格按真实物理 RD 单位与 TIE_EPS 比较
+    diff_pred = v_hat_norm.unsqueeze(1) - v_hat_norm.unsqueeze(0)          # [K, K]
+    valid = diff_true_phys.abs() > TIE_EPS
     if bool(valid.any()):
-        signs = torch.sign(diff_true[valid])
+        signs = torch.sign(diff_true_phys[valid])
         logits = -signs * diff_pred[valid] / float(rank_tau)
         l_rank = F.softplus(logits).mean()
     else:
@@ -406,7 +433,7 @@ def compute_joint_value_loss(v_hat_norm, v_true_norm, *, beta_rank=0.0, rank_tau
     return l_val + float(beta_rank) * l_rank, l_val.detach(), l_rank.detach()
 
 
-# ------------------------- 3. 无学习基线（V0_rand / V0_mean / V0_greedy）与离线真实 3B 评测 -------------------------
+# ------------------------- 3. 无学习基线（V0_rand / V0_mean / V0_greedy / V0_exact_subset）与离线真实 3B 评测 -------------------------
 
 def build_v0_mean_scores(train_items):
     """按训练图像均值价值 V̄_k 排序（非图像自适应基线）。"""
@@ -435,6 +462,29 @@ def build_v0_greedy_subsets(train_items, *, safe_anchor=False):
             subsets[len(chosen)] = list(chosen)
     if 1 in TOPM_GRID and 1 not in subsets:
         subsets[1] = [0]
+    return subsets
+
+
+def build_v0_exact_subsets(train_items, *, safe_anchor=False):
+    """在训练图像上穷举全部组合（如 C(16,4)=1820、C(16,8)=12870）求训练集精确最优固定子集。"""
+    rd_t = torch.stack([it['rd_stream_total'] for it in train_items], dim=0)  # [N_tr, 16]
+    subsets = {}
+    for m in TOPM_GRID:
+        if m == BANK_SIZE:
+            subsets[m] = list(range(BANK_SIZE))
+            continue
+        if safe_anchor:
+            if m == 1:
+                subsets[m] = [0]
+                continue
+            combos = [(0, *c) for c in combinations(range(1, BANK_SIZE), m - 1)]
+        else:
+            combos = list(combinations(range(BANK_SIZE), m))
+        idx_t = torch.tensor(combos, dtype=torch.long)  # [n_comb, m]
+        # 向量化求每个组合在全部训练图上的平均最小 RD
+        mean_rds = rd_t[:, idx_t].amin(dim=2).mean(dim=0)  # [n_comb]
+        best_i = int(torch.argmin(mean_rds))
+        subsets[m] = [int(k) for k in combos[best_i]]
     return subsets
 
 
@@ -680,7 +730,11 @@ def _train_one_net(train_items, *, use_prob, beta_rank, rank_tau, lr, weight_dec
         for idx in order:
             h, z, p6, cg, v_n = tr_gpu[idx]
             v_hat_n = net.forward_norm(h, z, p6, cg)
-            loss, _, _ = compute_joint_value_loss(v_hat_n, v_n, beta_rank=beta_rank, rank_tau=rank_tau)
+            if ep == 1 and idx == order[0] and abs(float(v_hat_n[0].detach())) > 1e-7:
+                raise RuntimeError(f'训练态零动作价值约束失效: v_hat_n[0]={float(v_hat_n[0].detach())}')
+            loss, _, _ = compute_joint_value_loss(
+                v_hat_n, v_n, v_scale=net.v_scale, beta_rank=beta_rank, rank_tau=rank_tau,
+            )
             (loss / n_tr).backward()
             tot_loss += float(loss.detach())
         torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
@@ -770,7 +824,95 @@ def _bootstrap_paired_diff(vals_left, vals_right, n_boot=4000, seed=37900):
     }
 
 
-# ------------------------- 5. 协议 A（8 训 -> 16 验）与协议 B（24 图 6 折原图分组 CV） -------------------------
+def _build_pred_records(eval_items, pred_scores_per_img, *, method, seed=None, fold_of_eval=None,
+                        safe_anchor=False, fixed_subsets_by_m=None):
+    """构建逐图完整预测与选择记录（供 predictions_raw.json 落盘诊断错误模式）。"""
+    recs = []
+    for i, it in enumerate(eval_items):
+        true_v = [float(x) for x in it['v_rd_vs_uniform_3b'].tolist()]
+        full16_rd = float(it['rd_stream_total'].min())
+        true_best_k = int(torch.argmin(it['rd_stream_total']))
+        pred_v = None if pred_scores_per_img is None else [float(x) for x in pred_scores_per_img[i]]
+        top_slots = {}
+        for m in (1, 2, 4, 8):
+            if fixed_subsets_by_m is not None:
+                top_slots[f'M{m}'] = [int(k) for k in fixed_subsets_by_m[m]]
+            else:
+                top_slots[f'M{m}'] = [int(k) for k in select_slots_from_scores(pred_v, m, safe_anchor=safe_anchor)]
+        m4_slots = top_slots['M4']
+        sel_k4 = min(m4_slots, key=lambda k: float(it['candidates'][k]['rd_stream_total']))
+        sel_row4 = it['candidates'][sel_k4]
+        sel_rd4 = float(sel_row4['rd_stream_total'])
+        recs.append({
+            'image': it['image'],
+            'split': it['split'],
+            'method': method,
+            'mode': 'safe' if safe_anchor else 'free',
+            'seed': int(seed) if seed is not None else None,
+            'fold': int(fold_of_eval[i]) if fold_of_eval is not None else None,
+            'true_values': true_v,
+            'predicted_values': pred_v,
+            'true_best_slot': true_best_k,
+            'top_slots': top_slots,
+            'top4_slots': m4_slots,
+            'selected_slot': int(sel_k4),
+            'selected_rd': sel_rd4,
+            'selected_lpips': float(sel_row4['lpips']),
+            'selected_dists': float(sel_row4['dists']),
+            'selected_bytes': int(sel_row4['actual_bytes']),
+            'native_bytes': int(it['native']['actual_bytes']),
+            'full16_rd': full16_rd,
+            'regret': float(sel_rd4 - full16_rd),
+        })
+    return recs
+
+
+def _paired_full_bundle(items, rows_left, rows_right, *, seed=37900, rd_override_left=None, rd_override_right=None):
+    """计算全部图像、Native ±8B / ±4B 共同容差、剔除最大收益图及 RD/LPIPS/DISTS 配对 95% CI。"""
+    def _vec(rows, key, override=None):
+        if override is not None and key == 'rd_stream_total':
+            return list(override)
+        return [float(r[key]) for r in rows]
+
+    out = {}
+    rd_l = _vec(rows_left, 'rd_stream_total', rd_override_left)
+    rd_r = _vec(rows_right, 'rd_stream_total', rd_override_right)
+    out['all_rd'] = _bootstrap_paired_diff(rd_l, rd_r, seed=seed)
+    if rows_left is not None and rows_right is not None:
+        out['all_lpips'] = _bootstrap_paired_diff(_vec(rows_left, 'lpips'), _vec(rows_right, 'lpips'), seed=seed + 1)
+        out['all_dists'] = _bootstrap_paired_diff(_vec(rows_left, 'dists'), _vec(rows_right, 'dists'), seed=seed + 2)
+        for tol in (8, 4):
+            kept_idx = [
+                i for i, it in enumerate(items)
+                if abs(int(rows_left[i]['actual_bytes']) - int(it['native']['actual_bytes'])) <= tol
+                and abs(int(rows_right[i]['actual_bytes']) - int(it['native']['actual_bytes'])) <= tol
+            ]
+            if kept_idx:
+                out[f'native_tol{tol}B_rd'] = _bootstrap_paired_diff(
+                    [rd_l[i] for i in kept_idx], [rd_r[i] for i in kept_idx], seed=seed + tol,
+                )
+            else:
+                out[f'native_tol{tol}B_rd'] = {'n': 0}
+
+    if len(rd_l) > 2:
+        diffs = [(i, rd_l[i] - rd_r[i]) for i in range(len(rd_l))]
+        max_i = min(diffs, key=lambda x: x[1])[0]
+        sub_l = [rd_l[i] for i in range(len(rd_l)) if i != max_i]
+        sub_r = [rd_r[i] for i in range(len(rd_r)) if i != max_i]
+        ex = _bootstrap_paired_diff(sub_l, sub_r, seed=seed + 99)
+        ex['excluded_max_gain_image'] = items[max_i]['image']
+        out['excl_max_gain_rd'] = ex
+    return out
+
+
+# ------------------------- 5. 协议 A（8 训 -> 16 验）与协议 B（24 图 6 折原图分组探索性 CV） -------------------------
+
+V1_SPECS = (
+    ('V1_action_only', 'action_only', False),
+    ('V1_ridge_hz', 'hz', False),
+    ('V1_ridge', 'full', False),
+    ('V1_slot_mean_plus_ridge', 'full', True),
+)
 
 NEURAL_SPECS = {
     'V2_huber': {'use_prob': False, 'beta_rank': 0.0},
@@ -783,46 +925,49 @@ NEURAL_SPECS = {
 def run_protocol_a_p1_to_p2(args, p1_items, p2_items, best3_p2_rd, device, out_dir):
     """主外推协议：严格仅用 Phase 1（8 图）训练与内层 4 折选轮，在 Phase 2（16 图）离线评估真实 3B Top-M。"""
     results = {}
-    per_img_m4 = {
-        'native': [float(it['native']['rd_stream_total']) for it in p2_items],
-        'Base3_3B': [float(it['Base3_3B']['rd_stream_total']) for it in p2_items],
-        'Full16_S': [float(it['rd_stream_total'].min()) for it in p2_items],
+    pred_raw_records = []
+    per_img_rows_m4 = {
+        'native': [it['native'] for it in p2_items],
+        'Base3_3B': [it['Base3_3B'] for it in p2_items],
+        'Full16_S': [it['candidates'][int(torch.argmin(it['rd_stream_total']))] for it in p2_items],
     }
+    per_img_rd_m4 = {k: [float(r['rd_stream_total']) for r in v] for k, v in per_img_rows_m4.items()}
 
-    # --- V0 无学习基线 ---
+    # --- V0 无学习基线（随机 / 均值 / 贪心子集 / 精确穷举最优固定子集） ---
     for mode_lbl, safe_flag in (('free', False), ('safe', True)):
         r_rand = evaluate_random_baseline(p2_items, safe_anchor=safe_flag, best3_teacher_rd=best3_p2_rd, seed=args.seed + 37000)
         results.setdefault('V0_rand', {})[mode_lbl] = {'by_m': r_rand['by_m']}
-        if not safe_flag:
-            per_img_m4['V0_rand_free'] = r_rand['per_img_expected_rd_m4']
-        else:
-            per_img_m4['V0_rand_safe'] = r_rand['per_img_expected_rd_m4']
+        per_img_rd_m4[f'V0_rand_{mode_lbl}'] = r_rand['per_img_expected_rd_m4']
 
         v_mean = build_v0_mean_scores(p1_items)
-        ev_mean = evaluate_predictions_on_items(
-            p2_items, [v_mean for _ in p2_items], safe_anchor=safe_flag, best3_teacher_rd=best3_p2_rd,
-        )
+        v_mean_list = [v_mean for _ in p2_items]
+        ev_mean = evaluate_predictions_on_items(p2_items, v_mean_list, safe_anchor=safe_flag, best3_teacher_rd=best3_p2_rd)
         results.setdefault('V0_mean', {})[mode_lbl] = {
             'by_m': ev_mean['by_m'],
             'ranking_diagnostics': ev_mean['ranking_diagnostics'],
             'phase1_mean_scores': v_mean.tolist(),
         }
-        per_img_m4[f'V0_mean_{mode_lbl}'] = [float(r['rd_stream_total']) for r in ev_mean['per_img_rows_by_m']['M4']]
+        per_img_rows_m4[f'V0_mean_{mode_lbl}'] = ev_mean['per_img_rows_by_m']['M4']
+        per_img_rd_m4[f'V0_mean_{mode_lbl}'] = [float(r['rd_stream_total']) for r in ev_mean['per_img_rows_by_m']['M4']]
+        pred_raw_records.extend(_build_pred_records(p2_items, v_mean_list, method='V0_mean', safe_anchor=safe_flag))
 
-        g_sub = build_v0_greedy_subsets(p1_items, safe_anchor=safe_flag)
-        ev_greedy = evaluate_predictions_on_items(
-            p2_items, None, safe_anchor=safe_flag, fixed_subsets_by_m=g_sub, best3_teacher_rd=best3_p2_rd,
-        )
-        results.setdefault('V0_greedy', {})[mode_lbl] = {
-            'by_m': ev_greedy['by_m'],
-            'greedy_subsets_from_phase1': {f'M{k}': v for k, v in g_sub.items()},
-        }
-        per_img_m4[f'V0_greedy_{mode_lbl}'] = [float(r['rd_stream_total']) for r in ev_greedy['per_img_rows_by_m']['M4']]
+        for sub_name, builder in (('V0_greedy', build_v0_greedy_subsets), ('V0_exact_subset', build_v0_exact_subsets)):
+            sub_map = builder(p1_items, safe_anchor=safe_flag)
+            ev_sub = evaluate_predictions_on_items(
+                p2_items, None, safe_anchor=safe_flag, fixed_subsets_by_m=sub_map, best3_teacher_rd=best3_p2_rd,
+            )
+            results.setdefault(sub_name, {})[mode_lbl] = {
+                'by_m': ev_sub['by_m'],
+                'subsets_from_phase1': {f'M{k}': v for k, v in sub_map.items()},
+            }
+            per_img_rows_m4[f'{sub_name}_{mode_lbl}'] = ev_sub['per_img_rows_by_m']['M4']
+            per_img_rd_m4[f'{sub_name}_{mode_lbl}'] = [float(r['rd_stream_total']) for r in ev_sub['per_img_rows_by_m']['M4']]
+            pred_raw_records.extend(_build_pred_records(p2_items, None, method=sub_name, safe_anchor=safe_flag, fixed_subsets_by_m=sub_map))
 
-    # --- V1 闭式 Ridge 物理先验-动作价值回归 ---
-    for m_name, use_prob in (('V1_ridge_hz', False), ('V1_ridge', True)):
+    # --- V1 闭式 Ridge（纯动作统计 / H+z / 完整先验交互 / 槽位均值+条件残差） ---
+    for m_name, f_mode, use_bias in V1_SPECS:
         preds, inf_s, meta = fit_predict_v1_ridge(
-            p1_items, p2_items, use_prob=use_prob, ridge_lambda=args.ridge_lambda,
+            p1_items, p2_items, feature_mode=f_mode, use_slot_mean_bias=use_bias, ridge_lambda=args.ridge_lambda,
         )
         results[m_name] = {'fit_meta': meta}
         for mode_lbl, safe_flag in (('free', False), ('safe', True)):
@@ -830,9 +975,11 @@ def run_protocol_a_p1_to_p2(args, p1_items, p2_items, best3_p2_rd, device, out_d
                 p2_items, preds, safe_anchor=safe_flag, infer_secs_per_img=inf_s, best3_teacher_rd=best3_p2_rd,
             )
             results[m_name][mode_lbl] = {'by_m': ev['by_m'], 'ranking_diagnostics': ev['ranking_diagnostics']}
-            per_img_m4[f'{m_name}_{mode_lbl}'] = [float(r['rd_stream_total']) for r in ev['per_img_rows_by_m']['M4']]
+            per_img_rows_m4[f'{m_name}_{mode_lbl}'] = ev['per_img_rows_by_m']['M4']
+            per_img_rd_m4[f'{m_name}_{mode_lbl}'] = [float(r['rd_stream_total']) for r in ev['per_img_rows_by_m']['M4']]
+            pred_raw_records.extend(_build_pred_records(p2_items, preds, method=m_name, safe_anchor=safe_flag))
 
-    # --- V2 / V3 轻量共享先验价值网络（3 独立种子，内层 4 折 CV 锁轮，零 Phase 2 泄漏） ---
+    # --- V2 / V3 轻量共享先验价值网络（3 独立种子 + 预锁定 s0 单模型 + 3 种子分数集成） ---
     ckpt_dir = Path(out_dir) / 'checkpoints_p1_to_p2'
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     param_counts = {}
@@ -844,6 +991,8 @@ def run_protocol_a_p1_to_p2(args, p1_items, p2_items, best3_p2_rd, device, out_d
             lr=args.lr, weight_decay=args.weight_decay, seed=args.seed, device=device,
         )
         seed_runs = []
+        seed_preds_all = []
+        seed_inf_all = []
         per_img_seed_m4 = {'free': [], 'safe': []}
         for s_idx, sd in enumerate(args.seeds_tuple):
             net, _ = _train_one_net(
@@ -854,6 +1003,8 @@ def run_protocol_a_p1_to_p2(args, p1_items, p2_items, best3_p2_rd, device, out_d
             if m_name not in param_counts:
                 param_counts[m_name] = int(sum(p.numel() for p in net.parameters()))
             preds, inf_s = predict_with_net(net, p2_items, device)
+            seed_preds_all.append(preds)
+            seed_inf_all.append(inf_s)
             s34.atomic_torch_save({
                 'method': m_name, 'seed': int(sd), 'locked_epoch': int(best_ep),
                 'use_prob': use_prob, 'beta_rank': beta_rank,
@@ -867,60 +1018,101 @@ def run_protocol_a_p1_to_p2(args, p1_items, p2_items, best3_p2_rd, device, out_d
                 )
                 run_entry[mode_lbl] = {'by_m': ev['by_m'], 'ranking_diagnostics': ev['ranking_diagnostics']}
                 per_img_seed_m4[mode_lbl].append([float(r['rd_stream_total']) for r in ev['per_img_rows_by_m']['M4']])
+                if s_idx == 0:
+                    # 预锁定单模型部署代表（s0，不挑验证集最优种子）
+                    per_img_rows_m4[f'{m_name}_s0_{mode_lbl}'] = ev['per_img_rows_by_m']['M4']
+                    per_img_rd_m4[f'{m_name}_s0_{mode_lbl}'] = [float(r['rd_stream_total']) for r in ev['per_img_rows_by_m']['M4']]
+                pred_raw_records.extend(_build_pred_records(p2_items, preds, method=m_name, seed=sd, safe_anchor=safe_flag))
             seed_runs.append(run_entry)
 
-        # 聚合并记录三种子均值与标准差
+        # 3 种子分数集成（真正可部署的单一集成预测器，真实累计 3 种子推理耗时）
+        ens_preds = [
+            torch.stack([seed_preds_all[si][i] for si in range(len(args.seeds_tuple))], dim=0).mean(dim=0)
+            for i in range(len(p2_items))
+        ]
+        ens_inf = [
+            float(sum(seed_inf_all[si][i] for si in range(len(args.seeds_tuple))))
+            for i in range(len(p2_items))
+        ]
+
         agg = {
             'n_params': param_counts[m_name],
             'locked_epoch_via_phase1_inner_cv': int(best_ep),
             'phase1_inner_cv_m4_regret_by_epoch': {str(k): v for k, v in inner_cv_reg.items()},
             'per_seed': seed_runs,
+            'prelocked_deploy_s0': seed_runs[0],
+            'ensemble_3seed': {},
         }
-        for mode_lbl in ('free', 'safe'):
+        for mode_lbl, safe_flag in (('free', False), ('safe', True)):
             agg[mode_lbl] = _aggregate_seed_evals([sr[mode_lbl] for sr in seed_runs])
-            # 每图三种子平均 Top-4 RD 用于图像级配对 Bootstrap
-            per_img_m4[f'{m_name}_{mode_lbl}'] = [
+            ev_ens = evaluate_predictions_on_items(
+                p2_items, ens_preds, safe_anchor=safe_flag, infer_secs_per_img=ens_inf, best3_teacher_rd=best3_p2_rd,
+            )
+            agg['ensemble_3seed'][mode_lbl] = {'by_m': ev_ens['by_m'], 'ranking_diagnostics': ev_ens['ranking_diagnostics']}
+            per_img_rows_m4[f'{m_name}_ens3_{mode_lbl}'] = ev_ens['per_img_rows_by_m']['M4']
+            per_img_rd_m4[f'{m_name}_ens3_{mode_lbl}'] = [float(r['rd_stream_total']) for r in ev_ens['per_img_rows_by_m']['M4']]
+            pred_raw_records.extend(_build_pred_records(p2_items, ens_preds, method=f'{m_name}_ens3', safe_anchor=safe_flag))
+
+            # 三种子稳定性均值（用于训练稳定性统计，非单部署模型）
+            per_img_rd_m4[f'{m_name}_{mode_lbl}'] = [
                 float(statistics.mean(per_img_seed_m4[mode_lbl][si][i] for si in range(len(args.seeds_tuple))))
                 for i in range(len(p2_items))
             ]
         results[m_name] = agg
 
-    # 关键配对 Bootstrap 95% CI（锁定 Top-4）
+    # 关键配对 Bootstrap 95% CI（锁定 Top-4，覆盖全样本 + Native ±8B/±4B + 去最大收益图 + LPIPS/DISTS）
     pair_specs = [
+        ('V3_rank_ens3_free', 'native'),
+        ('V3_rank_ens3_free', 'Base3_3B'),
+        ('V3_rank_ens3_free', 'V0_mean_free'),
+        ('V3_rank_ens3_free', 'V0_greedy_free'),
+        ('V3_rank_ens3_free', 'V0_exact_subset_free'),
+        ('V3_rank_ens3_free', 'V0_rand_free'),
+        ('V3_rank_ens3_free', 'V1_action_only_free'),
+        ('V3_rank_ens3_free', 'V1_ridge_free'),
+        ('V3_rank_ens3_free', 'V2_rank_ens3_free'),
+        ('V3_rank_ens3_free', 'V3_huber_ens3_free'),
+        ('V3_rank_ens3_safe', 'V3_rank_ens3_free'),
+        ('V3_rank_ens3_safe', 'native'),
+        ('V3_rank_ens3_safe', 'Base3_3B'),
+        ('V3_rank_s0_free', 'native'),
+        ('V3_rank_s0_free', 'Base3_3B'),
+        ('V3_rank_s0_free', 'V0_exact_subset_free'),
         ('V3_rank_free', 'native'),
         ('V3_rank_free', 'Base3_3B'),
         ('V3_rank_free', 'V0_mean_free'),
-        ('V3_rank_free', 'V0_greedy_free'),
-        ('V3_rank_free', 'V0_rand_free'),
-        ('V3_rank_free', 'V1_ridge_free'),
+        ('V3_rank_free', 'V0_exact_subset_free'),
         ('V3_rank_free', 'V2_rank_free'),
-        ('V3_rank_free', 'V3_huber_free'),
-        ('V3_rank_safe', 'V3_rank_free'),
-        ('V3_rank_safe', 'native'),
-        ('V3_rank_safe', 'Base3_3B'),
-        ('V3_rank_safe', 'V0_mean_safe'),
-        ('V3_rank_safe', 'V0_greedy_safe'),
+        ('V1_ridge_free', 'V1_action_only_free'),
         ('V1_ridge_free', 'V0_mean_free'),
-        ('V1_ridge_free', 'V0_rand_free'),
-        ('V1_ridge_free', 'Base3_3B'),
-        ('V2_rank_free', 'V0_mean_free'),
-        ('V2_rank_free', 'Base3_3B'),
+        ('V1_ridge_free', 'V0_exact_subset_free'),
+        ('V1_slot_mean_plus_ridge_free', 'V0_mean_free'),
+        ('V1_slot_mean_plus_ridge_free', 'V0_exact_subset_free'),
+        ('V1_slot_mean_plus_ridge_free', 'Base3_3B'),
     ]
-    paired_m4 = {
-        f'{l}__{r}': _bootstrap_paired_diff(per_img_m4[l], per_img_m4[r], seed=args.seed + 37900 + idx)
-        for idx, (l, r) in enumerate(pair_specs)
-        if l in per_img_m4 and r in per_img_m4
-    }
+    paired_m4 = {}
+    for idx, (l, r) in enumerate(pair_specs):
+        if l not in per_img_rd_m4 or r not in per_img_rd_m4:
+            continue
+        paired_m4[f'{l}__{r}'] = _paired_full_bundle(
+            p2_items,
+            per_img_rows_m4.get(l),
+            per_img_rows_m4.get(r),
+            seed=args.seed + 37900 + idx * 10,
+            rd_override_left=per_img_rd_m4[l],
+            rd_override_right=per_img_rd_m4[r],
+        )
 
-    return {
-        'description': 'Primary out-of-sample split: train strictly on Phase 1 (8 images), evaluate on Phase 2 (16 images)',
+    proto_a = {
+        'description': 'Primary out-of-sample split under frozen Bank S: train strictly on Phase 1 (8 images), evaluate on Phase 2 (16 outside-teacher-bank dev-val images)',
         'n_train_images': len(p1_items),
         'n_eval_images': len(p2_items),
         'best3_teacher_rd_ref': float(best3_p2_rd),
         'methods': results,
-        'paired_m4_rd': paired_m4,
+        'paired_m4_full': paired_m4,
         'param_counts': param_counts,
     }
+    return proto_a, pred_raw_records
 
 
 def _aggregate_seed_evals(eval_list):
@@ -1007,106 +1199,129 @@ def run_protocol_b_24img_cv(args, p1_items, p2_items, best3_p2_rd, device):
         results_p2_oof.setdefault('V0_mean', {})[mode_lbl] = {'by_m': evp2['by_m'], 'ranking_diagnostics': evp2['ranking_diagnostics']}
         per_img_m4_24[f'V0_mean_{mode_lbl}'] = [float(r['rd_stream_total']) for r in ev24['per_img_rows_by_m']['M4']]
 
-    # --- V0_greedy（逐折在训练折求贪心子集，映射到验证折） ---
-    for mode_lbl, safe_flag in (('free', False), ('safe', True)):
-        fold_subsets = {}
-        for f in range(n_folds):
-            tr_f = [all_items[i] for i in range(n_tot) if fold_of[i] != f]
-            fold_subsets[f] = build_v0_greedy_subsets(tr_f, safe_anchor=safe_flag)
+    # --- V0_greedy & V0_exact_subset（逐折在训练折求固定子集，映射到验证折） ---
+    pred_raw_records_b = []
+    for sub_name, builder in (('V0_greedy', build_v0_greedy_subsets), ('V0_exact_subset', build_v0_exact_subsets)):
+        for mode_lbl, safe_flag in (('free', False), ('safe', True)):
+            fold_subsets = {}
+            for f in range(n_folds):
+                tr_f = [all_items[i] for i in range(n_tot) if fold_of[i] != f]
+                fold_subsets[f] = builder(tr_f, safe_anchor=safe_flag)
 
-        # 用按折选出的固定子集在验证折直接回放每个 M
-        def _eval_fold_greedy(subset_indices, best3_ref=None):
-            sub_items = [all_items[i] for i in subset_indices]
-            nat_rds = [float(it['native']['rd_stream_total']) for it in sub_items]
-            f16_rds = [float(it['rd_stream_total'].min()) for it in sub_items]
-            mean_nat = float(statistics.mean(nat_rds))
-            f16_gain = mean_nat - float(statistics.mean(f16_rds))
-            t_gain = (mean_nat - float(best3_ref)) if best3_ref is not None else None
-            out_m = {}
-            m4_rds = []
-            for m in TOPM_GRID:
-                sel_rows, regs = [], []
-                enc_t, dec_t, met_t, sea_t, e2e_t, tri_l = [], [], [], [], [], []
-                for idx_local, orig_i in enumerate(subset_indices):
-                    it = all_items[orig_i]
-                    slots = fold_subsets[fold_of[orig_i]][m]
-                    cands = it['candidates']
-                    bk = min(slots, key=lambda k: float(cands[k]['rd_stream_total']))
-                    sel_rows.append(cands[bk])
-                    regs.append(float(cands[bk]['rd_stream_total']) - f16_rds[idx_local])
-                    c_sea = sum(float(cands[k]['cand_search_wall_sec']) for k in slots)
-                    enc_t.append(sum(float(cands[k]['encode_wall_sec']) for k in slots))
-                    dec_t.append(sum(float(cands[k]['decode_wall_sec']) for k in slots))
-                    met_t.append(sum(float(cands[k]['metric_wall_sec']) for k in slots))
-                    sea_t.append(c_sea)
-                    e2e_t.append(it['prior_extract_wall_sec'] + c_sea)
-                    tri_l.append(sum(int(cands[k]['trials']) for k in slots))
-                if m == 4:
-                    m4_rds = [float(r['rd_stream_total']) for r in sel_rows]
-                mm = s33.average_metric_rows(sel_rows)
-                m_rd = float(mm['rd_stream_total'])
-                max_be = max(abs(int(r['actual_bytes']) - int(all_items[orig_i]['native']['actual_bytes']))
-                             for r, orig_i in zip(sel_rows, subset_indices, strict=True))
-                out_m[f'M{m}'] = {
-                    'M': int(m), 'safe_anchor': bool(safe_flag),
-                    'protocol_note': ('3B_offline_replay_NOT_2B_index_free' if m == 1 else '3B_offline_replay_from_stage36b'),
-                    'candidate_eval_reduction_ratio': float(BANK_SIZE / m),
-                    'mean_rd_stream_total': m_rd,
-                    'mean_lpips': float(mm['lpips']),
-                    'mean_dists': float(mm['dists']),
-                    'mean_actual_bytes': float(mm['actual_bytes']),
-                    'max_abs_byte_err': int(max_be),
-                    'mean_regret_vs_full16': float(statistics.mean(regs)),
-                    'max_regret_vs_full16': float(max(regs)),
-                    'rel_rd_gain_vs_native': float(1.0 - m_rd / mean_nat),
-                    'retention_of_full16_rd_gain': float((mean_nat - m_rd) / f16_gain) if f16_gain > 1e-12 else 0.0,
-                    'rd_recovery_vs_best3': float((mean_nat - m_rd) / t_gain) if (t_gain and t_gain > 1e-12) else None,
-                    'replayed_timing_sec': {
-                        'predictor_infer_wall_sec': 0.0,
-                        'replayed_encode_wall_sec': float(statistics.mean(enc_t)),
-                        'replayed_decode_wall_sec': float(statistics.mean(dec_t)),
-                        'replayed_metric_wall_sec': float(statistics.mean(met_t)),
-                        'replayed_search_wall_sec': float(statistics.mean(sea_t)),
-                        'replayed_end_to_end_wall_sec': float(statistics.mean(e2e_t)),
-                        'replayed_total_trials': float(statistics.mean(tri_l)),
-                    },
-                }
-            return {'by_m': out_m}, m4_rds
+            def _eval_fold_subset(subset_indices, best3_ref=None, record_raw=False):
+                sub_items = [all_items[i] for i in subset_indices]
+                nat_rds = [float(it['native']['rd_stream_total']) for it in sub_items]
+                f16_rds = [float(it['rd_stream_total'].min()) for it in sub_items]
+                mean_nat = float(statistics.mean(nat_rds))
+                f16_gain = mean_nat - float(statistics.mean(f16_rds))
+                t_gain = (mean_nat - float(best3_ref)) if best3_ref is not None else None
+                out_m = {}
+                m4_rds = []
+                for m in TOPM_GRID:
+                    sel_rows, regs = [], []
+                    enc_t, dec_t, met_t, sea_t, e2e_t, tri_l = [], [], [], [], [], []
+                    for idx_local, orig_i in enumerate(subset_indices):
+                        it = all_items[orig_i]
+                        slots = fold_subsets[fold_of[orig_i]][m]
+                        cands = it['candidates']
+                        bk = min(slots, key=lambda k: float(cands[k]['rd_stream_total']))
+                        sel_rows.append(cands[bk])
+                        regs.append(float(cands[bk]['rd_stream_total']) - f16_rds[idx_local])
+                        c_sea = sum(float(cands[k]['cand_search_wall_sec']) for k in slots)
+                        enc_t.append(sum(float(cands[k]['encode_wall_sec']) for k in slots))
+                        dec_t.append(sum(float(cands[k]['decode_wall_sec']) for k in slots))
+                        met_t.append(sum(float(cands[k]['metric_wall_sec']) for k in slots))
+                        sea_t.append(c_sea)
+                        e2e_t.append(it['prior_extract_wall_sec'] + c_sea)
+                        tri_l.append(sum(int(cands[k]['trials']) for k in slots))
+                        if record_raw and m == 4:
+                            sel_r = cands[bk]
+                            pred_raw_records_b.append({
+                                'image': it['image'], 'split': it['split'], 'method': sub_name,
+                                'mode': mode_lbl, 'seed': None, 'fold': int(fold_of[orig_i]),
+                                'true_values': [float(x) for x in it['v_rd_vs_uniform_3b'].tolist()],
+                                'predicted_values': None,
+                                'true_best_slot': int(torch.argmin(it['rd_stream_total'])),
+                                'top4_slots': [int(k) for k in slots],
+                                'selected_slot': int(bk),
+                                'selected_rd': float(sel_r['rd_stream_total']),
+                                'selected_bytes': int(sel_r['actual_bytes']),
+                                'native_bytes': int(it['native']['actual_bytes']),
+                                'full16_rd': f16_rds[idx_local],
+                                'regret': float(sel_r['rd_stream_total']) - f16_rds[idx_local],
+                            })
+                    if m == 4:
+                        m4_rds = [float(r['rd_stream_total']) for r in sel_rows]
+                    mm = s33.average_metric_rows(sel_rows)
+                    m_rd = float(mm['rd_stream_total'])
+                    max_be = max(abs(int(r['actual_bytes']) - int(all_items[orig_i]['native']['actual_bytes']))
+                                 for r, orig_i in zip(sel_rows, subset_indices, strict=True))
+                    out_m[f'M{m}'] = {
+                        'M': int(m), 'safe_anchor': bool(safe_flag),
+                        'protocol_note': ('3B_offline_replay_NOT_2B_index_free' if m == 1 else '3B_offline_replay_from_stage36b'),
+                        'candidate_eval_reduction_ratio': float(BANK_SIZE / m),
+                        'mean_rd_stream_total': m_rd,
+                        'mean_lpips': float(mm['lpips']),
+                        'mean_dists': float(mm['dists']),
+                        'mean_actual_bytes': float(mm['actual_bytes']),
+                        'max_abs_byte_err': int(max_be),
+                        'mean_regret_vs_full16': float(statistics.mean(regs)),
+                        'max_regret_vs_full16': float(max(regs)),
+                        'rel_rd_gain_vs_native': float(1.0 - m_rd / mean_nat),
+                        'retention_of_full16_rd_gain': float((mean_nat - m_rd) / f16_gain) if f16_gain > 1e-12 else 0.0,
+                        'rd_recovery_vs_best3': float((mean_nat - m_rd) / t_gain) if (t_gain and t_gain > 1e-12) else None,
+                        'replayed_timing_sec': {
+                            'predictor_infer_wall_sec': 0.0,
+                            'replayed_encode_wall_sec': float(statistics.mean(enc_t)),
+                            'replayed_decode_wall_sec': float(statistics.mean(dec_t)),
+                            'replayed_metric_wall_sec': float(statistics.mean(met_t)),
+                            'replayed_search_wall_sec': float(statistics.mean(sea_t)),
+                            'replayed_end_to_end_wall_sec': float(statistics.mean(e2e_t)),
+                            'replayed_total_trials': float(statistics.mean(tri_l)),
+                        },
+                    }
+                return {'by_m': out_m}, m4_rds
 
-        ev24_g, m4_24_g = _eval_fold_greedy(list(range(n_tot)), best3_ref=None)
-        evp2_g, _ = _eval_fold_greedy(p2_indices, best3_ref=best3_p2_rd)
-        results_24.setdefault('V0_greedy', {})[mode_lbl] = ev24_g
-        results_p2_oof.setdefault('V0_greedy', {})[mode_lbl] = evp2_g
-        per_img_m4_24[f'V0_greedy_{mode_lbl}'] = m4_24_g
+            ev24_g, m4_24_g = _eval_fold_subset(list(range(n_tot)), best3_ref=None, record_raw=True)
+            evp2_g, _ = _eval_fold_subset(p2_indices, best3_ref=best3_p2_rd, record_raw=False)
+            results_24.setdefault(sub_name, {})[mode_lbl] = ev24_g
+            results_p2_oof.setdefault(sub_name, {})[mode_lbl] = evp2_g
+            per_img_m4_24[f'{sub_name}_{mode_lbl}'] = m4_24_g
 
-    # --- V1_ridge_hz / V1_ridge（逐折 OOF） ---
-    for m_name, use_prob in (('V1_ridge_hz', False), ('V1_ridge', True)):
+    # --- V1 闭式 Ridge（纯动作统计 / H+z / 完整先验交互 / 槽位均值+条件残差，逐折 OOF） ---
+    for m_name, f_mode, use_bias in V1_SPECS:
         oof_preds = [None] * n_tot
         oof_inf = [0.0] * n_tot
+        fold_metas = []
         for f in range(n_folds):
             tr_f = [all_items[i] for i in range(n_tot) if fold_of[i] != f]
             val_idx = [i for i in range(n_tot) if fold_of[i] == f]
             val_f = [all_items[i] for i in val_idx]
-            pr, inf_s, _ = fit_predict_v1_ridge(tr_f, val_f, use_prob=use_prob, ridge_lambda=args.ridge_lambda)
+            pr, inf_s, f_meta = fit_predict_v1_ridge(
+                tr_f, val_f, feature_mode=f_mode, use_slot_mean_bias=use_bias, ridge_lambda=args.ridge_lambda,
+            )
+            fold_metas.append({'fold': f, **f_meta})
             for orig_i, p_vec, s_val in zip(val_idx, pr, inf_s, strict=True):
                 oof_preds[orig_i] = p_vec
                 oof_inf[orig_i] = s_val
+        results_24[m_name] = {'fold_fit_metas': fold_metas}
+        results_p2_oof[m_name] = {'fold_fit_metas': fold_metas}
         for mode_lbl, safe_flag in (('free', False), ('safe', True)):
             ev24 = evaluate_predictions_on_items(all_items, oof_preds, safe_anchor=safe_flag, infer_secs_per_img=oof_inf)
             evp2 = evaluate_predictions_on_items(
                 p2_items, [oof_preds[i] for i in p2_indices], safe_anchor=safe_flag,
                 infer_secs_per_img=[oof_inf[i] for i in p2_indices], best3_teacher_rd=best3_p2_rd,
             )
-            results_24.setdefault(m_name, {})[mode_lbl] = {'by_m': ev24['by_m'], 'ranking_diagnostics': ev24['ranking_diagnostics']}
-            results_p2_oof.setdefault(m_name, {})[mode_lbl] = {'by_m': evp2['by_m'], 'ranking_diagnostics': evp2['ranking_diagnostics']}
+            results_24[m_name][mode_lbl] = {'by_m': ev24['by_m'], 'ranking_diagnostics': ev24['ranking_diagnostics']}
+            results_p2_oof[m_name][mode_lbl] = {'by_m': evp2['by_m'], 'ranking_diagnostics': evp2['ranking_diagnostics']}
             per_img_m4_24[f'{m_name}_{mode_lbl}'] = [float(r['rd_stream_total']) for r in ev24['per_img_rows_by_m']['M4']]
+            pred_raw_records_b.extend(_build_pred_records(all_items, oof_preds, method=m_name, fold_of_eval=fold_of, safe_anchor=safe_flag))
 
     # --- V2 / V3 轻量网络（6 折 × 3 种子 OOF；每折内部 4 折 CV 锁轮，严格零验证折泄漏） ---
     for m_name, spec in NEURAL_SPECS.items():
         use_prob = spec['use_prob']
         beta_rank = float(args.rank_beta) if spec['beta_rank'] > 0 else 0.0
         fold_locked_epochs = []
-        # 先在每折训练集内部锁定 epoch（所有种子共享该折无泄漏 epoch）
         for f in range(n_folds):
             tr_f = [all_items[i] for i in range(n_tot) if fold_of[i] != f]
             ep_f, _ = select_epoch_via_inner_cv(
@@ -1118,6 +1333,8 @@ def run_protocol_b_24img_cv(args, p1_items, p2_items, best3_p2_rd, device):
         seed_evals_24 = {'free': [], 'safe': []}
         seed_evals_p2 = {'free': [], 'safe': []}
         per_img_seed_m4 = {'free': [], 'safe': []}
+        oof_preds_by_seed = []
+        oof_inf_by_seed = []
         for sd in args.seeds_tuple:
             oof_preds = [None] * n_tot
             oof_inf = [0.0] * n_tot
@@ -1135,6 +1352,8 @@ def run_protocol_b_24img_cv(args, p1_items, p2_items, best3_p2_rd, device):
                 for orig_i, p_vec, s_val in zip(val_idx, pr, inf_s, strict=True):
                     oof_preds[orig_i] = p_vec
                     oof_inf[orig_i] = s_val
+            oof_preds_by_seed.append(oof_preds)
+            oof_inf_by_seed.append(oof_inf)
 
             for mode_lbl, safe_flag in (('free', False), ('safe', True)):
                 ev24 = evaluate_predictions_on_items(all_items, oof_preds, safe_anchor=safe_flag, infer_secs_per_img=oof_inf)
@@ -1145,30 +1364,51 @@ def run_protocol_b_24img_cv(args, p1_items, p2_items, best3_p2_rd, device):
                 seed_evals_24[mode_lbl].append({'by_m': ev24['by_m'], 'ranking_diagnostics': ev24['ranking_diagnostics']})
                 seed_evals_p2[mode_lbl].append({'by_m': evp2['by_m'], 'ranking_diagnostics': evp2['ranking_diagnostics']})
                 per_img_seed_m4[mode_lbl].append([float(r['rd_stream_total']) for r in ev24['per_img_rows_by_m']['M4']])
+                pred_raw_records_b.extend(_build_pred_records(all_items, oof_preds, method=m_name, seed=sd, fold_of_eval=fold_of, safe_anchor=safe_flag))
 
-        results_24[m_name] = {'fold_locked_epochs': fold_locked_epochs}
-        results_p2_oof[m_name] = {'fold_locked_epochs': fold_locked_epochs}
-        for mode_lbl in ('free', 'safe'):
+        ens_oof = [
+            torch.stack([oof_preds_by_seed[si][i] for si in range(len(args.seeds_tuple))], dim=0).mean(dim=0)
+            for i in range(n_tot)
+        ]
+        ens_inf = [
+            float(sum(oof_inf_by_seed[si][i] for si in range(len(args.seeds_tuple))))
+            for i in range(n_tot)
+        ]
+
+        results_24[m_name] = {'fold_locked_epochs': fold_locked_epochs, 'ensemble_3seed': {}}
+        results_p2_oof[m_name] = {'fold_locked_epochs': fold_locked_epochs, 'ensemble_3seed': {}}
+        for mode_lbl, safe_flag in (('free', False), ('safe', True)):
             results_24[m_name][mode_lbl] = _aggregate_seed_evals(seed_evals_24[mode_lbl])
             results_p2_oof[m_name][mode_lbl] = _aggregate_seed_evals(seed_evals_p2[mode_lbl])
+            ev24_e = evaluate_predictions_on_items(all_items, ens_oof, safe_anchor=safe_flag, infer_secs_per_img=ens_inf)
+            evp2_e = evaluate_predictions_on_items(
+                p2_items, [ens_oof[i] for i in p2_indices], safe_anchor=safe_flag,
+                infer_secs_per_img=[ens_inf[i] for i in p2_indices], best3_teacher_rd=best3_p2_rd,
+            )
+            results_24[m_name]['ensemble_3seed'][mode_lbl] = {'by_m': ev24_e['by_m'], 'ranking_diagnostics': ev24_e['ranking_diagnostics']}
+            results_p2_oof[m_name]['ensemble_3seed'][mode_lbl] = {'by_m': evp2_e['by_m'], 'ranking_diagnostics': evp2_e['ranking_diagnostics']}
+            per_img_m4_24[f'{m_name}_ens3_{mode_lbl}'] = [float(r['rd_stream_total']) for r in ev24_e['per_img_rows_by_m']['M4']]
             per_img_m4_24[f'{m_name}_{mode_lbl}'] = [
                 float(statistics.mean(per_img_seed_m4[mode_lbl][si][i] for si in range(len(args.seeds_tuple))))
                 for i in range(n_tot)
             ]
 
     pair_specs = [
-        ('V3_rank_free', 'native'),
-        ('V3_rank_free', 'Base3_3B'),
-        ('V3_rank_free', 'V0_mean_free'),
-        ('V3_rank_free', 'V0_greedy_free'),
-        ('V3_rank_free', 'V0_rand_free'),
-        ('V3_rank_free', 'V1_ridge_free'),
-        ('V3_rank_free', 'V2_rank_free'),
-        ('V3_rank_free', 'V3_huber_free'),
-        ('V3_rank_safe', 'V3_rank_free'),
-        ('V1_ridge_free', 'V0_mean_free'),
-        ('V1_ridge_free', 'V0_rand_free'),
-        ('V2_rank_free', 'V0_mean_free'),
+        ('V3_rank_ens3_free', 'native'),
+        ('V3_rank_ens3_free', 'Base3_3B'),
+        ('V3_rank_ens3_free', 'V0_mean_free'),
+        ('V3_rank_ens3_free', 'V0_greedy_free'),
+        ('V3_rank_ens3_free', 'V0_exact_subset_free'),
+        ('V3_rank_ens3_free', 'V0_rand_free'),
+        ('V3_rank_ens3_free', 'V1_action_only_free'),
+        ('V3_rank_ens3_free', 'V1_ridge_free'),
+        ('V3_rank_ens3_free', 'V2_rank_ens3_free'),
+        ('V3_rank_ens3_free', 'V3_huber_ens3_free'),
+        ('V3_rank_ens3_safe', 'V3_rank_ens3_free'),
+        ('V1_ridge_free', 'V1_action_only_free'),
+        ('V1_ridge_free', 'V0_exact_subset_free'),
+        ('V1_slot_mean_plus_ridge_free', 'V0_mean_free'),
+        ('V1_slot_mean_plus_ridge_free', 'V0_exact_subset_free'),
     ]
     paired_m4_24 = {
         f'{l}__{r}': _bootstrap_paired_diff(per_img_m4_24[l], per_img_m4_24[r], seed=args.seed + 37950 + idx)
@@ -1176,8 +1416,12 @@ def run_protocol_b_24img_cv(args, p1_items, p2_items, best3_p2_rd, device):
         if l in per_img_m4_24 and r in per_img_m4_24
     }
 
-    return {
-        'description': 'Exploratory 6-fold image-grouped CV on all 24 images (20 train / 4 val per fold, zero image leakage)',
+    proto_b = {
+        'description': (
+            'Exploratory fixed-bank predictor CV (6-fold image-grouped on 24 images, 20 train / 4 val per fold). '
+            'IMPORTANT: Phase 1 (8 images) participated in constructing frozen Bank S, so 24-img OOF is exploratory predictor CV '
+            'under fixed Bank S, NOT end-to-end zero-leakage generalization; P2 16-img OOF is the primary supplementary view.'
+        ),
         'n_total_images': n_tot,
         'n_folds': n_folds,
         'fold_images': fold_image_lists,
@@ -1185,6 +1429,7 @@ def run_protocol_b_24img_cv(args, p1_items, p2_items, best3_p2_rd, device):
         'oof_phase2_16img_subset_methods': results_p2_oof,
         'paired_m4_rd_24img': paired_m4_24,
     }
+    return proto_b, pred_raw_records_b
 
 
 # ------------------------- 6. CLI 与总入口 -------------------------
@@ -1239,8 +1484,17 @@ def main():
           f"P2 refs: Native={nat_p2_rd:.6f}, Base3={b3_p2_rd:.6f}, Full16_S={f16_p2_rd:.6f}, Best3_Oracle={best3_p2_rd:.6f} | "
           f"device={device}", flush=True)
 
-    proto_a = run_protocol_a_p1_to_p2(args, p1_items, p2_items, best3_p2_rd, device, args.output)
-    proto_b = run_protocol_b_24img_cv(args, p1_items, p2_items, best3_p2_rd, device)
+    proto_a, preds_raw_a = run_protocol_a_p1_to_p2(args, p1_items, p2_items, best3_p2_rd, device, args.output)
+    # 协议 A 完成后立即原子落盘，避免后续 CV 异常丢失结果
+    _save_atomic(args.output / 'protocol_a_summary.json', proto_a)
+    _save_atomic(args.output / 'protocol_a_predictions_raw.json', {'records': preds_raw_a})
+    print('[37A] Protocol A 已原子落盘，开始 Protocol B (24-img 6-fold exploratory CV)...', flush=True)
+
+    proto_b, preds_raw_b = run_protocol_b_24img_cv(args, p1_items, p2_items, best3_p2_rd, device)
+    _save_atomic(args.output / 'predictions_raw.json', {
+        'protocol_a_p1_to_p2': preds_raw_a,
+        'protocol_b_24img_6fold_cv': preds_raw_b,
+    })
 
     wall_sec = float(time.perf_counter() - t_all0)
     summary = {
@@ -1267,6 +1521,7 @@ def main():
             'notes': [
                 'M=1 metrics replay 3B streams (2B scale + 1B index) and must NOT be reported as 2B index-free deployment.',
                 'Replayed timings sum Stage 36B per-candidate timings + measured predictor inference; true deployed speedup is measured in Stage 37B.',
+                'Protocol B (24-img OOF) is exploratory predictor CV under fixed Bank S (Phase 1 8 imgs built Bank S); NOT end-to-end zero-leakage generalization.',
                 'Phase 2 remains dev-validation; Kodak/CLIC and 20 DIV2K dev-val remain untouched.',
             ],
         },
@@ -1276,19 +1531,32 @@ def main():
     _save_atomic(args.output / 'summary.json', summary)
 
     # 打印精简对照表（Protocol A & Protocol B Top-4）
+    all_methods_order = (
+        'V0_rand', 'V0_mean', 'V0_greedy', 'V0_exact_subset',
+        'V1_action_only', 'V1_ridge_hz', 'V1_ridge', 'V1_slot_mean_plus_ridge',
+        'V2_huber', 'V2_rank', 'V3_huber', 'V3_rank',
+    )
     print('\n=== [37A Protocol A: P1(8) -> P2(16)] Top-4 (free / safe) ===', flush=True)
-    for m_name in ('V0_rand', 'V0_mean', 'V0_greedy', 'V1_ridge_hz', 'V1_ridge', 'V2_huber', 'V2_rank', 'V3_huber', 'V3_rank'):
+    for m_name in all_methods_order:
         ef = proto_a['methods'][m_name]['free']['by_m']['M4']
         es = proto_a['methods'][m_name]['safe']['by_m']['M4']
-        print(f"  {m_name:12s} | free: RD={ef['mean_rd_stream_total']:.5f} reg={ef['mean_regret_vs_full16']:.5f} ret={ef['retention_of_full16_rd_gain']*100:5.1f}% rec={ef['rd_recovery_vs_best3']*100:4.1f}% "
-              f"| safe: RD={es['mean_rd_stream_total']:.5f} reg={es['mean_regret_vs_full16']:.5f} ret={es['retention_of_full16_rd_gain']*100:5.1f}%", flush=True)
+        extra = ''
+        if 'ensemble_3seed' in proto_a['methods'][m_name]:
+            ee = proto_a['methods'][m_name]['ensemble_3seed']['free']['by_m']['M4']
+            extra = f" | ens3: RD={ee['mean_rd_stream_total']:.5f} ret={ee['retention_of_full16_rd_gain']*100:5.1f}%"
+        print(f"  {m_name:24s} | free: RD={ef['mean_rd_stream_total']:.5f} reg={ef['mean_regret_vs_full16']:.5f} ret={ef['retention_of_full16_rd_gain']*100:5.1f}% rec={ef['rd_recovery_vs_best3']*100:4.1f}% "
+              f"| safe: RD={es['mean_rd_stream_total']:.5f} ret={es['retention_of_full16_rd_gain']*100:5.1f}%{extra}", flush=True)
 
-    print('\n=== [37A Protocol B: 24-img 6-fold CV (OOF P2 16-img subset)] Top-4 (free / safe) ===', flush=True)
-    for m_name in ('V0_rand', 'V0_mean', 'V0_greedy', 'V1_ridge_hz', 'V1_ridge', 'V2_huber', 'V2_rank', 'V3_huber', 'V3_rank'):
+    print('\n=== [37A Protocol B: Exploratory 24-img 6-fold CV (OOF P2 16-img subset)] Top-4 (free / safe) ===', flush=True)
+    for m_name in all_methods_order:
         ef = proto_b['oof_phase2_16img_subset_methods'][m_name]['free']['by_m']['M4']
         es = proto_b['oof_phase2_16img_subset_methods'][m_name]['safe']['by_m']['M4']
-        print(f"  {m_name:12s} | free: RD={ef['mean_rd_stream_total']:.5f} reg={ef['mean_regret_vs_full16']:.5f} ret={ef['retention_of_full16_rd_gain']*100:5.1f}% rec={ef['rd_recovery_vs_best3']*100:4.1f}% "
-              f"| safe: RD={es['mean_rd_stream_total']:.5f} reg={es['mean_regret_vs_full16']:.5f} ret={es['retention_of_full16_rd_gain']*100:5.1f}%", flush=True)
+        extra = ''
+        if 'ensemble_3seed' in proto_b['oof_phase2_16img_subset_methods'][m_name]:
+            ee = proto_b['oof_phase2_16img_subset_methods'][m_name]['ensemble_3seed']['free']['by_m']['M4']
+            extra = f" | ens3: RD={ee['mean_rd_stream_total']:.5f} ret={ee['retention_of_full16_rd_gain']*100:5.1f}%"
+        print(f"  {m_name:24s} | free: RD={ef['mean_rd_stream_total']:.5f} reg={ef['mean_regret_vs_full16']:.5f} ret={ef['retention_of_full16_rd_gain']*100:5.1f}% rec={ef['rd_recovery_vs_best3']*100:4.1f}% "
+              f"| safe: RD={es['mean_rd_stream_total']:.5f} ret={es['retention_of_full16_rd_gain']*100:5.1f}%{extra}", flush=True)
     print(f'STAGE 37A COMPLETE ({wall_sec:.1f}s)', flush=True)
 
 
