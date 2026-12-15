@@ -97,22 +97,47 @@ FEAT10_NAMES = (
 # ------------------------- 1. 独立 3B 紧凑码流封装与空间审计工具 -------------------------
 
 def pack_3b(scale_q8, cand_idx, body):
-    """封装独立 3B 头部（2B scale_q8 + 1B cand_idx），不改动已有 0B/2B 函数。"""
+    """封装独立 3B 头部（2B scale_q8 + 1B cand_idx ∈ [0, BANK_SIZE-1]），不改动已有 0B/2B 函数。"""
     s = int(scale_q8)
     k = int(cand_idx)
     if not (-32768 <= s <= 32767):
         raise ValueError(f'scale_q8 超出 int16 范围: {s}')
-    if not (0 <= k <= 255):
-        raise ValueError(f'cand_idx 超出 uint8 范围: {k}')
+    if not (0 <= k < BANK_SIZE):
+        raise ValueError(f'cand_idx 超出合法候选库范围 [0, {BANK_SIZE - 1}]: {k}')
     return ACTION_HDR.pack(s, k) + body
 
 
 def unpack_3b(data):
-    """解包 3B 头部，返回 (scale_q8, cand_idx, body)。"""
+    """解包 3B 头部，返回 (scale_q8, cand_idx, body) 并强制校验合法候选索引范围。"""
     if len(data) < ACTION_HDR.size:
         raise ValueError(f'3B 码流长度不足: {len(data)}')
     scale_q8, cand_idx = ACTION_HDR.unpack_from(data)
-    return int(scale_q8), int(cand_idx), data[ACTION_HDR.size:]
+    k = int(cand_idx)
+    if not (0 <= k < BANK_SIZE):
+        raise ValueError(f'解包得到非法候选索引 [0, {BANK_SIZE - 1}]: {k}')
+    return int(scale_q8), k, data[ACTION_HDR.size:]
+
+
+def _sync_time(device=None):
+    """在 CUDA 边界显式同步后读取高精度墙钟，避免异步 GPU 计时偏差。"""
+    if torch.cuda.is_available():
+        if device is not None and getattr(device, 'type', None) == 'cuda':
+            torch.cuda.synchronize(device)
+        else:
+            torch.cuda.synchronize()
+    return time.perf_counter()
+
+
+def _rgb_to_uint8_strict(rgb):
+    """统一将解码返回张量转换为严格 uint8 RGB8 张量以便显式核验像素一致性。"""
+    t = rgb.detach().cpu()
+    if t.dtype == torch.uint8:
+        return t
+    if t.is_floating_point():
+        if float(t.max()) <= 1.0 + 1e-4 and float(t.min()) >= -1e-4:
+            return t.clamp(0.0, 1.0).mul(255.0).round().to(torch.uint8)
+        return t.clamp(0.0, 255.0).round().to(torch.uint8)
+    return t.to(torch.uint8)
 
 
 def tensor_sha256(t):
@@ -141,30 +166,71 @@ def _tv_l1(x):
     return float(0.5 * (dx + dy))
 
 
-def grid_spatial_stats(grid8):
-    """记录 8×8 与上采样 32×32 的标准差、TV 平滑度、最大绝对值与裁剪命中率。"""
+def grid_spatial_stats(grid8, *, pre_clamp_hit_frac_8=None, is_degenerate=None):
+    """记录 8×8 与上采样 32×32 的标准差、TV 平滑度、最大绝对值及裁剪前后命中率。"""
     g8 = grid8.detach().float()
     g32 = s32.expand8(g8)
-    return {
+    out = {
         'std_8': float(g8.std(unbiased=False)),
         'std_32': float(g32.std(unbiased=False)),
         'tv_8': _tv_l1(g8),
         'tv_32': _tv_l1(g32),
         'max_abs_8': float(g8.abs().max()),
         'max_abs_32': float(g32.abs().max()),
+        'post_clamp_boundary_frac_8': float((g8.abs() >= CLAMP_VAL - 1e-6).float().mean()),
         'clamp_hit_frac_8': float((g8.abs() >= CLAMP_VAL - 1e-6).float().mean()),
     }
+    if pre_clamp_hit_frac_8 is not None:
+        out['pre_clamp_hit_frac_8'] = float(pre_clamp_hit_frac_8)
+    if is_degenerate is not None:
+        out['is_degenerate'] = bool(is_degenerate)
+    return out
 
 
 def safe_normalize_to_std32(grid8, target_std32, clamp_val=CLAMP_VAL, eps=DEGENERACY_EPS):
-    """零均值化并按 32×32 上采样标准差归一化至 target_std32；退化方向返回全零并标记 degenerate=True。"""
+    """零均值化并按 32×32 上采样标准差归一化至 target_std32；返回 (out, is_degenerate, pre_clamp_hit_frac_8)。"""
     g = free.centered(grid8.detach().float())
     cur_std32 = float(s32.expand8(g).std(unbiased=False))
     if cur_std32 < float(eps) or float(target_std32) <= 0.0:
-        return torch.zeros_like(g), True
+        return torch.zeros_like(g), True, 0.0
     scaled = s33.normalize_grid8_to_up_std(g, float(target_std32))
+    pre_clamp_hit = float((scaled.abs() > float(clamp_val)).float().mean())
     out = free.centered(scaled.clamp(-float(clamp_val), float(clamp_val)))
-    return out, False
+    return out, False, pre_clamp_hit
+
+
+def compose_with_clamp_audit(u_base, delta_u, clamp_val=CLAMP_VAL):
+    """组合 u_base + delta_u 并额外返回裁剪前越界比例（保持与 s35.compose_residual_grid8 数值完全一致）。"""
+    ub = u_base.float()
+    du = delta_u.float()
+    is_zero = bool((du.abs().amax() == 0.0))
+    pre_clamp_hit = 0.0 if is_zero else float(((ub + du).abs() > float(clamp_val)).float().mean())
+    out = s35.compose_residual_grid8(ub, du, clamp_val=clamp_val)
+    return out, pre_clamp_hit
+
+
+def count_effective_unique_grids(grids_16, tol=1e-5):
+    """统计单图 16 张候选地图中实际两两互异的有效候选数及除 k=0 外的退化全零槽位。"""
+    kept = []
+    dup_pairs = []
+    deg_nonzero_slots = []
+    for k in range(len(grids_16)):
+        g = grids_16[k].detach().float()
+        if k > 0 and float(g.abs().max()) < DEGENERACY_EPS:
+            deg_nonzero_slots.append(int(k))
+        is_dup = False
+        for prev_k, prev_g in kept:
+            if float((g - prev_g).pow(2).mean().sqrt()) <= tol:
+                dup_pairs.append([int(prev_k), int(k)])
+                is_dup = True
+                break
+        if not is_dup:
+            kept.append((k, g))
+    return {
+        'effective_unique_candidates': int(len(kept)),
+        'duplicate_slot_pairs': dup_pairs,
+        'degenerate_non_k0_slots': deg_nonzero_slots,
+    }
 
 
 def extract_shared_prior_features_10ch(h, z, prob6):
@@ -295,11 +361,27 @@ def build_and_save_banks(args, out_bank_dir, phase2_image_names):
 
     ckpt_anti_sha = base.sha256(args.ckpt_antithetic)
     ckpt_m2_sha = base.sha256(args.ckpt_m2)
+    ckpt_m2_json = args.ckpt_m2.with_suffix('.json')
+    if not ckpt_m2_json.is_file():
+        raise FileNotFoundError(f'缺少 M2 配套配置 JSON: {ckpt_m2_json}')
+    ckpt_m2_json_sha = base.sha256(ckpt_m2_json)
+    p1_dir = Path(args.phase1_dir)
+    phase1_source_hashes = {
+        'summary.json': base.sha256(p1_dir / 'summary.json'),
+        'trajectories_raw.json': base.sha256(p1_dir / 'trajectories_raw.json'),
+        'trajectories_tensors': {
+            f'img_{it["idx"]:02d}_{Path(it["name"]).stem}.pt': base.sha256(
+                p1_dir / 'trajectories_tensors' / f'img_{it["idx"]:02d}_{Path(it["name"]).stem}.pt'
+            )
+            for it in p1_items
+        },
+    }
     common_meta = {
         'protocol_version': PROTOCOL_VERSION,
         'bank_size': BANK_SIZE,
         'phase1_dir': str(args.phase1_dir),
         'phase1_images': p1_names,
+        'phase1_source_hashes': phase1_source_hashes,
         'n_phase1_independent_images': len(p1_items),
         'sigma_med_abs_u_star': sigma_med,
         'sigma_abs_per_image': {it['name']: it['abs_std32'] for it in p1_items},
@@ -313,7 +395,10 @@ def build_and_save_banks(args, out_bank_dir, phase2_image_names):
         'ckpt_antithetic_sha256': ckpt_anti_sha,
         'ckpt_m2': str(args.ckpt_m2),
         'ckpt_m2_sha256': ckpt_m2_sha,
+        'ckpt_m2_json': str(ckpt_m2_json),
+        'ckpt_m2_json_sha256': ckpt_m2_json_sha,
         'seed': int(args.seed),
+        'r_bank_seed_formula': 'args.seed + 36000 + slot_k (pre-locked)',
     }
 
     # --- 1) Bank R：共享固定随机库（13 张与目标图完全无关的固定随机种子 8×8 零均值模板） ---
@@ -324,11 +409,13 @@ def build_and_save_banks(args, out_bank_dir, phase2_image_names):
     for k in range(3, BANK_SIZE):
         rng = torch.Generator().manual_seed(int(args.seed) + 36000 + k)
         raw = torch.randn((1, 1, 8, 8), generator=rng, dtype=torch.float32)
-        tpl, is_deg = safe_normalize_to_std32(raw, sigma_med)
+        tpl, is_deg, pre_hit = safe_normalize_to_std32(raw, sigma_med)
         r_templates.append(tpl)
         r_deg.append(is_deg)
         r_slot_names.append(f'R_rand_{k:02d}')
-        r_slot_stats.append({'slot': k, 'name': r_slot_names[-1], 'is_degenerate': is_deg, **grid_spatial_stats(tpl)})
+        st = grid_spatial_stats(tpl, pre_clamp_hit_frac_8=pre_hit, is_degenerate=is_deg)
+        st['target_std32_rel_err'] = float((st['std_32'] - sigma_med) / sigma_med) if not is_deg else -1.0
+        r_slot_stats.append({'slot': k, 'name': r_slot_names[-1], **st})
     r_distinct, r_dups = _count_distinct_templates(r_templates, r_deg)
     bank_r_obj = {
         **common_meta,
@@ -358,13 +445,15 @@ def build_and_save_banks(args, out_bank_dir, phase2_image_names):
     p_slot_names = list(SLOT_NAMES_BASE)
 
     # k=3: 教师均值图
-    mu_tpl, mu_deg = safe_normalize_to_std32(mu_grid, sigma_med)
+    mu_tpl, mu_deg, mu_pre = safe_normalize_to_std32(mu_grid, sigma_med)
     p_templates.append(mu_tpl)
     p_deg.append(mu_deg)
     p_slot_names.append('P_mean')
+    mu_st = grid_spatial_stats(mu_tpl, pre_clamp_hit_frac_8=mu_pre, is_degenerate=mu_deg)
+    mu_st['target_std32_rel_err'] = float((mu_st['std_32'] - sigma_med) / sigma_med) if not mu_deg else -1.0
     p_slot_stats.append({
         'slot': 3, 'name': 'P_mean', 'raw_std32': float(s32.expand8(mu_grid).std(unbiased=False)),
-        'is_degenerate': mu_deg, **grid_spatial_stats(mu_tpl),
+        **mu_st,
     })
 
     # k=4..15: ±PC1 .. ±PC6（固定确定性符号约定：最大绝对值元素严格为正）
@@ -375,23 +464,27 @@ def build_and_save_banks(args, out_bank_dir, phase2_image_names):
             if float(v[max_idx]) < 0.0:
                 v = -v
             v_grid = free.centered(v.float().reshape(1, 1, 8, 8))
-            pos_tpl, pos_deg = safe_normalize_to_std32(v_grid, sigma_med)
-            neg_tpl, neg_deg = safe_normalize_to_std32(-v_grid, sigma_med)
+            pos_tpl, pos_deg, pos_pre = safe_normalize_to_std32(v_grid, sigma_med)
+            neg_tpl, neg_deg, neg_pre = safe_normalize_to_std32(-v_grid, sigma_med)
         else:
-            pos_tpl, pos_deg = torch.zeros((1, 1, 8, 8), dtype=torch.float32), True
-            neg_tpl, neg_deg = torch.zeros((1, 1, 8, 8), dtype=torch.float32), True
+            pos_tpl, pos_deg, pos_pre = torch.zeros((1, 1, 8, 8), dtype=torch.float32), True, 0.0
+            neg_tpl, neg_deg, neg_pre = torch.zeros((1, 1, 8, 8), dtype=torch.float32), True, 0.0
 
-        for sign_lbl, tpl, is_deg in ((f'P_pos_PC{j+1}', pos_tpl, pos_deg), (f'P_neg_PC{j+1}', neg_tpl, neg_deg)):
+        for sign_lbl, tpl, is_deg, pre_hit in (
+            (f'P_pos_PC{j+1}', pos_tpl, pos_deg, pos_pre),
+            (f'P_neg_PC{j+1}', neg_tpl, neg_deg, neg_pre),
+        ):
             slot = 3 + len(p_templates)
             p_templates.append(tpl)
             p_deg.append(is_deg)
             p_slot_names.append(sign_lbl)
+            st = grid_spatial_stats(tpl, pre_clamp_hit_frac_8=pre_hit, is_degenerate=is_deg)
+            st['target_std32_rel_err'] = float((st['std_32'] - sigma_med) / sigma_med) if not is_deg else -1.0
             p_slot_stats.append({
                 'slot': slot, 'name': sign_lbl,
                 'singular_value': sv_list[j] if j < len(sv_list) else 0.0,
                 'explained_variance_ratio': evr_list[j] if j < len(evr_list) else 0.0,
-                'is_degenerate': is_deg,
-                **grid_spatial_stats(tpl),
+                **st,
             })
 
     p_distinct, p_dups = _count_distinct_templates(p_templates, p_deg)
@@ -440,25 +533,28 @@ def build_and_save_banks(args, out_bank_dir, phase2_image_names):
         w, b, r2 = _fit_closed_form_ridge(X_ridge, y_vec, args.ridge_lambda)
         pred_all = (X_ridge @ w + b).reshape(len(p1_items), 1, 8, 8)
         pred_stds = []
-        pred_clamps = []
+        pred_pre_clamps = []
+        pred_post_clamps = []
         for idx, it in enumerate(p1_items):
             p_grid = pred_all[idx:idx + 1]
             if t_name == 't_A_u_star':
-                comp = s35.compose_residual_grid8(torch.zeros_like(p_grid), p_grid, clamp_val=CLAMP_VAL)
+                comp, pre_hit = compose_with_clamp_audit(torch.zeros_like(p_grid), p_grid, clamp_val=CLAMP_VAL)
             elif t_name == 't_B_res_B0':
-                comp = s35.compose_residual_grid8(it['u_b0'], p_grid, clamp_val=CLAMP_VAL)
+                comp, pre_hit = compose_with_clamp_audit(it['u_b0'], p_grid, clamp_val=CLAMP_VAL)
             else:
-                comp = s35.compose_residual_grid8(it['u_c0'], p_grid, clamp_val=CLAMP_VAL)
-            st = grid_spatial_stats(comp)
+                comp, pre_hit = compose_with_clamp_audit(it['u_c0'], p_grid, clamp_val=CLAMP_VAL)
+            st = grid_spatial_stats(comp, pre_clamp_hit_frac_8=pre_hit)
             pred_stds.append(st['std_32'])
-            pred_clamps.append(st['clamp_hit_frac_8'])
+            pred_pre_clamps.append(pre_hit)
+            pred_post_clamps.append(st['post_clamp_boundary_frac_8'])
         ridge_models[t_name] = {'w': w, 'b': float(b)}
         ridge_diag['targets'][t_name] = {
             'phase1_cell_r2_exploratory': float(r2),
             'weight_l2_norm': float(w.norm()),
             'bias': float(b),
             'phase1_mean_composed_std32': float(statistics.mean(pred_stds)),
-            'phase1_mean_clamp_hit_frac_8': float(statistics.mean(pred_clamps)),
+            'phase1_mean_pre_clamp_hit_frac_8': float(statistics.mean(pred_pre_clamps)),
+            'phase1_mean_post_clamp_boundary_frac_8': float(statistics.mean(pred_post_clamps)),
         }
 
     bank_s_obj = {
@@ -471,7 +567,7 @@ def build_and_save_banks(args, out_bank_dir, phase2_image_names):
         'ridge_lambda': float(args.ridge_lambda),
         'ridge_models': ridge_models,
         'ridge_diagnostics': ridge_diag,
-        'effective_unique_candidates': BANK_SIZE,
+        'effective_unique_candidates': BANK_SIZE,  # 动态先验库实际有效数在每图评估时实时统计
     }
 
     paths = {}
@@ -488,24 +584,31 @@ def build_and_save_banks(args, out_bank_dir, phase2_image_names):
         'bank_size': BANK_SIZE,
         'phase1_dir': str(args.phase1_dir),
         'phase1_images': p1_names,
+        'phase1_source_hashes': phase1_source_hashes,
         'n_phase1_independent_images': len(p1_items),
         'sigma_med_abs_u_star': sigma_med,
         'rel_delta_std32_med_recorded_only': rel_delta_std32_med,
         'phase1_best_arm_counts': best_arm_counts,
         'ridge_lambda': float(args.ridge_lambda),
         'seed': int(args.seed),
+        'r_bank_seed_formula': 'args.seed + 36000 + slot_k (pre-locked)',
         'ckpt_antithetic': str(args.ckpt_antithetic),
         'ckpt_antithetic_sha256': ckpt_anti_sha,
         'ckpt_m2': str(args.ckpt_m2),
         'ckpt_m2_sha256': ckpt_m2_sha,
+        'ckpt_m2_json': str(ckpt_m2_json),
+        'ckpt_m2_json_sha256': ckpt_m2_json_sha,
         'banks': {
             b_key: {
                 'path': paths[b_key],
                 'sha256': shas[b_key],
+                'nominal_unique_candidates': int(obj['effective_unique_candidates']),
                 'effective_unique_candidates': int(obj['effective_unique_candidates']),
             }
             for b_key, obj in (('R', bank_r_obj), ('P', bank_p_obj), ('S', bank_s_obj))
         },
+        'r_nonanchor_slot_stats': r_slot_stats,
+        'p_nonanchor_slot_stats': p_slot_stats,
         'pca_diagnostics': bank_p_obj['pca_diagnostics'],
         'ridge_diagnostics': ridge_diag,
     }
@@ -556,16 +659,19 @@ class StructuredActionBank:
 
         ckpt_anti = Path(manifest['ckpt_antithetic'])
         ckpt_m2 = Path(manifest['ckpt_m2'])
+        ckpt_m2_json = ckpt_m2.with_suffix('.json')
         if base.sha256(ckpt_anti) != manifest['ckpt_antithetic_sha256']:
             raise RuntimeError(f'Antithetic 权重 SHA-256 不符: {ckpt_anti}')
         if base.sha256(ckpt_m2) != manifest['ckpt_m2_sha256']:
             raise RuntimeError(f'M2 权重 SHA-256 不符: {ckpt_m2}')
+        if base.sha256(ckpt_m2_json) != manifest['ckpt_m2_json_sha256']:
+            raise RuntimeError(f'M2 配置 JSON SHA-256 不符: {ckpt_m2_json}')
 
         if m2_head is None:
             m2_head = s35.reload_deployment(ckpt_m2, device).requires_grad_(False).eval()
         if base_net is None:
             from safetensors.torch import load_file
-            cfg_m2 = json.loads(ckpt_m2.with_suffix('.json').read_text())
+            cfg_m2 = json.loads(ckpt_m2_json.read_text())
             base_net = s31.GainHead(cfg_m2['semantic_channels'], **cfg_m2['base']).to(device)
             base_net.load_state_dict(load_file(ckpt_anti), strict=True)
             base_net = base_net.requires_grad_(False).eval()
@@ -583,23 +689,28 @@ class StructuredActionBank:
         return (f_std * w).sum(dim=1, keepdim=True) + b
 
     @torch.no_grad()
-    def compute_grid8(self, cand_idx, h, z, mu0=None, sigma0=None, prob6=None):
-        """生成 8×8 候选量化图（严格仅依赖共享先验与候选索引）。"""
+    def compute_grid8_with_audit(self, cand_idx, h, z, mu0=None, sigma0=None, prob6=None):
+        """生成 8×8 候选量化图并返回 (grid8, pre_clamp_hit_frac_8, is_degenerate)。"""
         k = int(cand_idx)
         if not (0 <= k < BANK_SIZE):
             raise ValueError(f'cand_idx 越界: {k}')
         if k == 0:
-            return torch.zeros((h.shape[0], 1, *z.shape[-2:]), device=h.device, dtype=torch.float32)
+            return torch.zeros((h.shape[0], 1, *z.shape[-2:]), device=h.device, dtype=torch.float32), 0.0, False
         if k == 1:
-            return s32b.head_grid8(self.base_net, h, z, 'hz').detach().float()
+            return s32b.head_grid8(self.base_net, h, z, 'hz').detach().float(), 0.0, False
         if k == 2:
             if prob6 is None:
                 prob6 = s35.extract_prob_summary_6ch(mu0, sigma0, grid_hw=z.shape[-2:], scale_min=self.scale_min)
-            return self.m2_head.forward_grid8(h, z, mu0=mu0, sigma0=sigma0, prob6=prob6).detach().float()
+            return self.m2_head.forward_grid8(h, z, mu0=mu0, sigma0=sigma0, prob6=prob6).detach().float(), 0.0, False
 
         if self.bank_type in ('R', 'P'):
             tpl = self.templates_13[k - 3].to(device=h.device, dtype=torch.float32)
-            return tpl.expand(h.shape[0], -1, -1, -1).contiguous()
+            st_meta = self.bank_obj['nonanchor_slot_stats'][k - 3]
+            return (
+                tpl.expand(h.shape[0], -1, -1, -1).contiguous(),
+                float(st_meta.get('pre_clamp_hit_frac_8', 0.0)),
+                bool(st_meta.get('is_degenerate', False)),
+            )
 
         # Bank S: 共享先验条件候选（k=3..15）
         if prob6 is None:
@@ -612,43 +723,57 @@ class StructuredActionBank:
 
         # S-A：零拟合锚点多尺度与互补组合（k=3..6）
         if k == 3:
-            return s35.compose_residual_grid8(zeros, 1.5 * u_b0, clamp_val=self.clamp_val)
+            g, pre = compose_with_clamp_audit(zeros, 1.5 * u_b0, clamp_val=self.clamp_val)
+            return g, pre, bool(float(g.abs().max()) < DEGENERACY_EPS)
         if k == 4:
-            return s35.compose_residual_grid8(zeros, 1.5 * u_c0, clamp_val=self.clamp_val)
+            g, pre = compose_with_clamp_audit(zeros, 1.5 * u_c0, clamp_val=self.clamp_val)
+            return g, pre, bool(float(g.abs().max()) < DEGENERACY_EPS)
         if k == 5:
-            return s35.compose_residual_grid8(zeros, 0.5 * (u_b0 + u_c0), clamp_val=self.clamp_val)
+            g, pre = compose_with_clamp_audit(zeros, 0.5 * (u_b0 + u_c0), clamp_val=self.clamp_val)
+            return g, pre, bool(float(g.abs().max()) < DEGENERACY_EPS)
         if k == 6:
-            return s35.compose_residual_grid8(u_c0, u_c0 - u_b0, clamp_val=self.clamp_val)
+            g, pre = compose_with_clamp_audit(u_c0, u_c0 - u_b0, clamp_val=self.clamp_val)
+            return g, pre, bool(float(g.abs().max()) < DEGENERACY_EPS)
 
         # S-B：零拟合共享物理先验正负场（k=7..12，归一化至 Phase 1 sigma_med）
         if k in (7, 8):
             field = F.adaptive_avg_pool2d(h.detach().float(), z.shape[-2:])
-            g, _ = safe_normalize_to_std32(field if k == 7 else -field, self.sigma_med, clamp_val=self.clamp_val)
-            return g
+            g, is_deg, pre = safe_normalize_to_std32(field if k == 7 else -field, self.sigma_med, clamp_val=self.clamp_val)
+            return g, pre, is_deg
         if k in (9, 10):
             field = prob6[:, 2:3].detach().float()
-            g, _ = safe_normalize_to_std32(field if k == 9 else -field, self.sigma_med, clamp_val=self.clamp_val)
-            return g
+            g, is_deg, pre = safe_normalize_to_std32(field if k == 9 else -field, self.sigma_med, clamp_val=self.clamp_val)
+            return g, pre, is_deg
         if k in (11, 12):
             field = prob6[:, 4:5].detach().float()
-            g, _ = safe_normalize_to_std32(field if k == 11 else -field, self.sigma_med, clamp_val=self.clamp_val)
-            return g
+            g, is_deg, pre = safe_normalize_to_std32(field if k == 11 else -field, self.sigma_med, clamp_val=self.clamp_val)
+            return g, pre, is_deg
 
         # S-C：Phase 1 闭式 Ridge（明确目标 t_A=u*, t_B=u*-u_B0, t_C=u*-u_C0）
         if k == 13:
             pred = self._predict_ridge_grid8('t_A_u_star', h, z, prob6)
-            return s35.compose_residual_grid8(zeros, pred, clamp_val=self.clamp_val)
+            g, pre = compose_with_clamp_audit(zeros, pred, clamp_val=self.clamp_val)
+            return g, pre, bool(float(g.abs().max()) < DEGENERACY_EPS)
         if k == 14:
             pred = self._predict_ridge_grid8('t_B_res_B0', h, z, prob6)
-            return s35.compose_residual_grid8(u_b0, pred, clamp_val=self.clamp_val)
+            g, pre = compose_with_clamp_audit(u_b0, pred, clamp_val=self.clamp_val)
+            return g, pre, bool(float(g.abs().max()) < DEGENERACY_EPS)
         if k == 15:
             pred = self._predict_ridge_grid8('t_C_res_C0', h, z, prob6)
-            return s35.compose_residual_grid8(u_c0, pred, clamp_val=self.clamp_val)
+            g, pre = compose_with_clamp_audit(u_c0, pred, clamp_val=self.clamp_val)
+            return g, pre, bool(float(g.abs().max()) < DEGENERACY_EPS)
         raise ValueError(f'未处理的 Bank S 索引: {k}')
 
+    @torch.no_grad()
+    def compute_grid8(self, cand_idx, h, z, mu0=None, sigma0=None, prob6=None):
+        """生成 8×8 候选量化图（严格仅依赖共享先验与候选索引）。"""
+        return self.compute_grid8_with_audit(cand_idx, h, z, mu0=mu0, sigma0=sigma0, prob6=prob6)[0]
+
     def make_control(self, cand_idx):
-        """返回供 CausalPriorAllocation 调用的 32×32 量化偏移控制器，保留 k=1/2 精确部署路径。"""
+        """返回供 CausalPriorAllocation 调用的 32×32 量化偏移控制器，构造时即校验合法索引并保留 k=1/2 精确部署路径。"""
         k = int(cand_idx)
+        if not (0 <= k < BANK_SIZE):
+            raise ValueError(f'make_control 收到非法候选索引 [0, {BANK_SIZE - 1}]: {k}')
 
         @torch.no_grad()
         def _control(h, z, mu0=None, sigma0=None):
@@ -669,7 +794,7 @@ class StructuredActionBank:
 @torch.no_grad()
 def independent_decode_3b(bin_path, bank_type, manifest_path, *, model, codec, lut, device):
     """独立解码器回环函数：不接收原图、FD64 或任何外部量化图，仅凭 .bin 与 SHA-256 校验后的候选库完成解码。"""
-    t0 = time.perf_counter()
+    t0 = _sync_time(device)
     reloaded_bank = StructuredActionBank.load(
         bank_type, manifest_path, device=device,
         scale_min=float(getattr(codec.gaussian_encoder, 'scale_min', 0.11)),
@@ -680,12 +805,13 @@ def independent_decode_3b(bin_path, bank_type, manifest_path, *, model, codec, l
     dec_alloc = s35.CausalPriorAllocation(codec, lut, control, scale_q8)
     with dec_alloc.attach():
         rgb_dec = model.decode(stream=body)
-    elapsed = time.perf_counter() - t0
+    elapsed = _sync_time(device) - t0
     return {
         'scale_q8': scale_q8,
         'cand_idx': cand_idx,
         'bin_bytes': len(raw),
         'rgb': rgb_dec,
+        'rgb_dtype': str(rgb_dec.dtype),
         'trace': dec_alloc.prior.trace,
         'offset_32': dec_alloc.offset.detach().float().cpu(),
         'independent_decode_sec': float(elapsed),
@@ -695,7 +821,8 @@ def independent_decode_3b(bin_path, bank_type, manifest_path, *, model, codec, l
 @torch.no_grad()
 def measure_bank_compact_3b(args, exp, bank, cand_idx, label, *, uniform_cache,
                             save_bin_path=None, run_independent_verify=False, manifest_path=None):
-    """真实 3B 协议编码、码率匹配、内部回环与可选独立重载解码验证（全部 3B 计入 exp.target 与 rd_stream_total）。"""
+    """真实 3B 协议编码、码率匹配、内部回环、完整搜索耗时统计与可选独立重载解码验证。"""
+    dev = exp.ref.device
     control = bank.make_control(cand_idx)
 
     def encode_fn(scale):
@@ -705,39 +832,44 @@ def measure_bank_compact_3b(args, exp, bank, cand_idx, label, *, uniform_cache,
             body, _ = exp.codec.encode(exp.ref, exp.source[0], 512, 512)
         return pack_3b(scale, cand_idx, body), alloc.prior.trace
 
-    t_enc0 = time.perf_counter()
+    t_enc0 = _sync_time(dev)
     scale, (expected,), trials = rate.match_bytes(lambda s: encode_fn(s)[:1], exp.target)
     data, trace = encode_fn(scale)
     if expected != data:
         raise RuntimeError(f'{label}: 重复 3B 编码结果不一致')
-    encode_wall_sec = float(time.perf_counter() - t_enc0)
+    encode_wall_sec = float(_sync_time(dev) - t_enc0)
 
     bin_path = Path(save_bin_path) if save_bin_path is not None else (exp.out / f'{label}.bin')
     bin_path.parent.mkdir(parents=True, exist_ok=True)
     bin_path.write_bytes(data)
 
-    t_dec0 = time.perf_counter()
+    t_dec0 = _sync_time(dev)
     parsed_scale, parsed_idx, body = unpack_3b(bin_path.read_bytes())
     if parsed_scale != scale or parsed_idx != int(cand_idx):
         raise RuntimeError(f'{label}: 3B 头回读不一致 ({parsed_scale},{parsed_idx}) vs ({scale},{cand_idx})')
     dec_alloc = s35.CausalPriorAllocation(exp.codec, exp.lut, control, parsed_scale)
     with dec_alloc.attach():
         rgb = exp.model.decode(stream=body)
-    decode_wall_sec = float(time.perf_counter() - t_dec0)
+    decode_wall_sec = float(_sync_time(dev) - t_dec0)
     rate.verify_trace(trace, dec_alloc.prior.trace)
 
-    row = exp.score(rgb, body, overhead=3)
+    t_met0 = _sync_time(dev)
+    row = exp.score(rgb, body, 3)
+    row.update(s32.stream_rd(args, row))
+    metric_wall_sec = float(_sync_time(dev) - t_met0)
+    cand_search_wall_sec = float(encode_wall_sec + decode_wall_sec + metric_wall_sec)
+
     if bin_path.stat().st_size != row['actual_bytes']:
         raise RuntimeError(f'{label}: 落盘 3B 文件长度不符 ({bin_path.stat().st_size} != {row["actual_bytes"]})')
 
     indep_verified = False
-    indep_sec = 0.0
+    verification_wall_sec = 0.0
     if run_independent_verify:
         if manifest_path is None:
             raise ValueError('run_independent_verify=True 必须提供 manifest_path')
         ind = independent_decode_3b(
             bin_path, bank.bank_type, manifest_path,
-            model=exp.model, codec=exp.codec, lut=exp.lut, device=exp.device,
+            model=exp.model, codec=exp.codec, lut=exp.lut, device=dev,
         )
         if ind['bin_bytes'] != row['actual_bytes']:
             raise RuntimeError(f'{label}: 独立解码文件字节数不符')
@@ -745,9 +877,11 @@ def measure_bank_compact_3b(args, exp, bank, cand_idx, label, *, uniform_cache,
             raise RuntimeError(f'{label}: 独立解码 3B 头不符')
         rate.verify_trace(trace, ind['trace'])
         if not torch.equal(rgb, ind['rgb']):
-            raise RuntimeError(f'{label}: 独立重载解码器 RGB8 像素不一致！')
+            raise RuntimeError(f'{label}: 独立重载解码器原始张量不一致 (dtype={rgb.dtype})！')
+        if not torch.equal(_rgb_to_uint8_strict(rgb), _rgb_to_uint8_strict(ind['rgb'])):
+            raise RuntimeError(f'{label}: 独立重载解码器 uint8 RGB8 像素不一致！')
         indep_verified = True
-        indep_sec = ind['independent_decode_sec']
+        verification_wall_sec = float(ind['independent_decode_sec'])
 
     if save_bin_path is None and bin_path.is_file():
         bin_path.unlink()
@@ -766,16 +900,19 @@ def measure_bank_compact_3b(args, exp, bank, cand_idx, label, *, uniform_cache,
         overhead=3,
         trials=int(trials),
         roundtrip_exact=True,
+        rgb_dtype=str(rgb.dtype),
         independent_verified=bool(indep_verified),
-        independent_decode_sec=float(indep_sec),
+        verification_wall_sec=verification_wall_sec,
+        independent_decode_sec=verification_wall_sec,
         encode_wall_sec=encode_wall_sec,
         decode_wall_sec=decode_wall_sec,
+        metric_wall_sec=metric_wall_sec,
+        cand_search_wall_sec=cand_search_wall_sec,
         effective_std=float(delta.log2().std(unbiased=False)),
         levels=int(delta.unique().numel()),
         active=float((delta != ref_trace['delta'].float()).float().mean()),
         symbol_change=float(sym_changed / sym_total),
     )
-    row.update(s32.stream_rd(args, row))
     return row, trace, data, rgb
 
 
@@ -837,7 +974,7 @@ def compute_topm_pruning_curves(bank_eval_rows, bank_key, phase1_mean_values, be
                 'mean_regret_vs_full16': float(statistics.mean(regrets)),
                 'max_regret_vs_full16': float(max(regrets)),
                 'rd_recovery_vs_best3': _rec(mean_rd),
-                'speedup_ratio_vs_16': float(BANK_SIZE / m),
+                'candidate_eval_reduction_ratio': float(BANK_SIZE / m),
             }
         return res
 
@@ -848,7 +985,7 @@ def compute_topm_pruning_curves(bank_eval_rows, bank_key, phase1_mean_values, be
             'mean_rd_stream_total': opt_mean,
             'mean_regret_vs_full16': 0.0,
             'rd_recovery_vs_best3': _rec(opt_mean),
-            'speedup_ratio_vs_16': float(BANK_SIZE / m),
+            'candidate_eval_reduction_ratio': float(BANK_SIZE / m),
         }
         for m in TOPM_GRID
     }
@@ -874,7 +1011,7 @@ def compute_topm_pruning_curves(bank_eval_rows, bank_key, phase1_mean_values, be
             'mean_regret_vs_full16': float(statistics.mean(reg_samples)),
             'std_regret_vs_full16': float(statistics.pstdev(reg_samples)),
             'rd_recovery_vs_best3': _rec(mean_rd),
-            'speedup_ratio_vs_16': float(BANK_SIZE / m),
+            'candidate_eval_reduction_ratio': float(BANK_SIZE / m),
         }
 
     # 3) Phase 1 固定均值价值排序基线（零目标图适应，严格仅使用 Phase 1 的 8 图平均 V_k）
@@ -907,19 +1044,46 @@ def _excl_max_gain_paired(rows, left, right):
     return res
 
 
-def _load_phase2_teacher_ceilings(phase2_36a_dir, eval_image_names):
-    """读取 Stage 36A Phase 2 同图 B_T4 与 Best-of-3 Oracle 指标，计算同图恢复率参考上限。"""
-    p = Path(phase2_36a_dir) / 'trajectories_raw.json'
-    if not p.is_file():
-        return None
-    raw = json.loads(p.read_text())
-    by_name = {r['image']: r for r in raw['rows']}
-    if not all(n in by_name for n in eval_image_names):
-        return None
-    matched = [by_name[n] for n in eval_image_names]
+def _load_phase2_teacher_ceilings(phase2_36a_dir, expected_chosen):
+    """严格读取并逐图校验 Stage 36A Phase 2 同图同裁块（name, x, y, crop_seed, idx）的 B_T4 与 Best-of-3 上限。"""
+    p_dir = Path(phase2_36a_dir)
+    raw_p = p_dir / 'trajectories_raw.json'
+    sum_p = p_dir / 'summary.json'
+    if not (raw_p.is_file() and sum_p.is_file()):
+        raise FileNotFoundError(f'缺少 Stage 36A Phase 2 历史文件: {p_dir}')
+    p2_sum = json.loads(sum_p.read_text())
+    if p2_sum.get('protocol', {}).get('phase') != 'phase2':
+        raise RuntimeError(f'--phase2-36a-dir 不是 phase2 目录: {p2_sum.get("protocol", {}).get("phase")}')
+
+    raw = json.loads(raw_p.read_text())
+    rows_36a = raw['rows']
+    tlogs_36a = raw['traj_logs']
+    if len(rows_36a) != len(tlogs_36a):
+        raise RuntimeError(f'Stage 36A Phase 2 rows/traj_logs 长度不一致 ({len(rows_36a)} vs {len(tlogs_36a)})')
+    if len(rows_36a) < len(expected_chosen):
+        raise RuntimeError(f'Stage 36A Phase 2 仅有 {len(rows_36a)} 图，少于期望 {len(expected_chosen)} 图')
+
+    by_key = {}
+    for r, tl in zip(rows_36a, tlogs_36a, strict=True):
+        cm = tl['crop_meta']
+        key = (r['image'], int(cm['x']), int(cm['y']), int(cm['crop_seed']), int(cm['idx']))
+        if tl['image'] != r['image']:
+            raise RuntimeError(f'36A Phase 2 rows 与 traj_logs 图像名错位: {r["image"]} vs {tl["image"]}')
+        by_key[key] = {'row': r, 'crop_meta': cm}
+
+    matched = []
+    per_image_rows = {}
+    for c in expected_chosen:
+        cm = c['meta']
+        exp_key = (c['name'], int(cm['x']), int(cm['y']), int(cm['crop_seed']), int(cm['idx']))
+        if exp_key not in by_key:
+            raise RuntimeError(f'Stage 36A Phase 2 缺少完全匹配的裁块 {exp_key}，拒绝跨裁块计算教师恢复率！')
+        rec = by_key[exp_key]['row']
+        matched.append(rec)
+        per_image_rows[c['name']] = rec
+
     max_r = max(int(k.split('_T')[1]) for k in matched[0] if k.startswith('A_T'))
     tmax = f'T{max_r}'
-
     best3_rows = []
     win_counts = {'A': 0, 'B': 0, 'C': 0}
     for r in matched:
@@ -930,6 +1094,10 @@ def _load_phase2_teacher_ceilings(phase2_36a_dir, eval_image_names):
     return {
         'n_images': len(matched),
         'max_rounds': max_r,
+        'phase2_source_hashes': {
+            'summary.json': base.sha256(sum_p),
+            'trajectories_raw.json': base.sha256(raw_p),
+        },
         'native': s33.average_metric_rows([r['native'] for r in matched]),
         'A_T0': s33.average_metric_rows([r['A_T0'] for r in matched]),
         'B_T0': s33.average_metric_rows([r['B_T0'] for r in matched]),
@@ -939,7 +1107,7 @@ def _load_phase2_teacher_ceilings(phase2_36a_dir, eval_image_names):
         'C_Tmax': s33.average_metric_rows([r[f'C_{tmax}'] for r in matched]),
         'Best3_Tmax': s33.average_metric_rows(best3_rows),
         'Best3_arm_wins': win_counts,
-        'per_image_rows': by_name,
+        'per_image_rows': per_image_rows,
     }
 
 
@@ -1003,10 +1171,10 @@ def _select_samples(args, prepared, train_items, split_name, n_images):
     return samples, split_info
 
 
-def _assert_matches_36a_row(live_row, ref_row, label):
+def _assert_matches_36a_row(live_row, ref_row, label, *, check_scale=True):
     if int(live_row['actual_bytes']) != int(ref_row['actual_bytes']):
         raise RuntimeError(f'{label}: actual_bytes 不一致 ({live_row["actual_bytes"]} vs {ref_row["actual_bytes"]})')
-    if int(live_row['scale_q8']) != int(ref_row['scale_q8']):
+    if check_scale and int(live_row['scale_q8']) != int(ref_row['scale_q8']):
         raise RuntimeError(f'{label}: scale_q8 不一致 ({live_row["scale_q8"]} vs {ref_row["scale_q8"]})')
     for k in ('lpips', 'dists', 'rd_stream_total'):
         if abs(float(live_row[k]) - float(ref_row[k])) > 1e-6:
@@ -1040,7 +1208,7 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
     summary_rows = []
     bank_eval_rows = []
     checks = {
-        'anchor_2b_matches_stage36a_img0': False,
+        'all_images_anchor_2b_matches_stage36a': (split_name == 'phase2'),
         'phase1_live_feat10_matches_saved_pt_img0': False,
         'img0_all_candidates_independent_verified': {b: False for b in banks_to_run},
         'all_images_selected_independent_verified': {b: True for b in banks_to_run},
@@ -1066,6 +1234,8 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
                         and ar.get('crop_meta') == expected_crop_meta
                         and ar.get('protocol_version') == PROTOCOL_VERSION
                         and ar.get('ckpt_m2_sha256') == manifest['ckpt_m2_sha256']
+                        and 'causal_features' in apt
+                        and 'feat10' in apt['causal_features']
                         and apt.get('image') == name):
                     anchors_cached = ar
             except Exception:
@@ -1082,6 +1252,7 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
                     if (br.get('image') == name
                             and br.get('crop_meta') == expected_crop_meta
                             and br.get('bank_sha256') == manifest['banks'][b]['sha256']
+                            and 'actual_uniqueness' in br
                             and bpt.get('image') == name):
                         banks_cached[b] = br
                 except Exception:
@@ -1089,9 +1260,11 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
 
         need_gpu = (anchors_cached is None) or (len(banks_cached) < len(banks_to_run))
         exp = None
-        h_f = z_f = mu0 = sigma0 = prob6 = None
+        h_f = z_f = mu0 = sigma0 = prob6 = feat10 = None
+        prior_extract_wall_sec = 0.0
         uniform_cache = {}
         if need_gpu:
+            t_pri0 = _sync_time(device)
             if samp['is_cached_s34']:
                 exp = s35.crop_experiment(sub_args, prepared, samp['item'], img_dir, seen)
             else:
@@ -1102,6 +1275,8 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
             pri = s32b.extract_stage33_priors(model, lut, exp.ref, exp.source, verify_causal=True)
             h_f, z_f, mu0, sigma0 = pri['h'], pri['z'], pri['mu0'], pri['sigma0']
             prob6 = s35.extract_prob_summary_6ch(mu0, sigma0, grid_hw=z_f.shape[-2:], scale_min=scale_min)
+            feat10 = extract_shared_prior_features_10ch(h_f, z_f, prob6)
+            prior_extract_wall_sec = float(_sync_time(device) - t_pri0)
 
             # Phase 1 首图校验：活体解码端 10 通道特征与离线保存的 Phase 1 .pt 特征精确一致
             if split_name == 'phase1' and img_idx == 0:
@@ -1109,8 +1284,7 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
                 p1_pt = torch.load(p1_pt_path, map_location='cpu', weights_only=True)
                 cp_saved = p1_pt['causal_priors']
                 f_saved = extract_shared_prior_features_10ch(cp_saved['h'], cp_saved['z'], cp_saved['prob6'])
-                f_live = extract_shared_prior_features_10ch(h_f, z_f, prob6).cpu()
-                torch.testing.assert_close(f_live, f_saved, atol=1e-5, rtol=1e-5)
+                torch.testing.assert_close(feat10.cpu(), f_saved, atol=1e-5, rtol=1e-5)
                 checks['phase1_live_feat10_matches_saved_pt_img0'] = True
 
         # --- Step A: 单候选 2B 基线 + 共享 3 个真实 3B 锚点（k=0,1,2）与 Base3_3B ---
@@ -1123,12 +1297,16 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
                 if p_tmp.is_file():
                     p_tmp.unlink()
 
-            if split_name == 'phase2' and img_idx == 0 and phase2_ceilings is not None and name in phase2_ceilings['per_image_rows']:
+            anchor_2b_ok = False
+            if split_name == 'phase2':
+                if phase2_ceilings is None or name not in phase2_ceilings['per_image_rows']:
+                    raise RuntimeError(f'Phase 2 缺少同图 Stage 36A 历史校验记录: {name}')
                 ref_36a = phase2_ceilings['per_image_rows'][name]
-                _assert_matches_36a_row(r_u2, ref_36a['A_T0'], '36B:Uniform_2B_vs_36A_A_T0')
-                _assert_matches_36a_row(r_b2, ref_36a['B_T0'], '36B:Antithetic_2B_vs_36A_B_T0')
-                _assert_matches_36a_row(r_c2, ref_36a['C_T0'], '36B:M2_s2_2B_vs_36A_C_T0')
-                checks['anchor_2b_matches_stage36a_img0'] = True
+                _assert_matches_36a_row(exp.native_row, ref_36a['native'], f'36B:{name}:Native_vs_36A', check_scale=False)
+                _assert_matches_36a_row(r_u2, ref_36a['A_T0'], f'36B:{name}:Uniform_2B_vs_36A_A_T0')
+                _assert_matches_36a_row(r_b2, ref_36a['B_T0'], f'36B:{name}:Antithetic_2B_vs_36A_B_T0')
+                _assert_matches_36a_row(r_c2, ref_36a['C_T0'], f'36B:{name}:M2_s2_2B_vs_36A_C_T0')
+                anchor_2b_ok = True
 
             anchor_cands = []
             anchor_grids = []
@@ -1136,15 +1314,16 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
             anchor_traces = {}
             anchor_rgbs = {}
             for k in (0, 1, 2):
-                grid8 = anchor_bank.compute_grid8(k, h_f, z_f, mu0=mu0, sigma0=sigma0, prob6=prob6)
+                grid8, pre_hit, is_deg = anchor_bank.compute_grid8_with_audit(k, h_f, z_f, mu0=mu0, sigma0=sigma0, prob6=prob6)
                 row_k, tr_k, data_k, rgb_k = measure_bank_compact_3b(
                     args, exp, anchor_bank, k, f'anchor_k{k}',
                     uniform_cache=uniform_cache,
                     run_independent_verify=(img_idx == 0),
                     manifest_path=manifest_path,
                 )
-                row_k['spatial_stats'] = grid_spatial_stats(grid8)
+                row_k['spatial_stats'] = grid_spatial_stats(grid8, pre_clamp_hit_frac_8=pre_hit, is_degenerate=is_deg)
                 row_k['rgb_sha256'] = tensor_sha256(rgb_k)
+                row_k['rgb_uint8_sha256'] = tensor_sha256(_rgb_to_uint8_strict(rgb_k))
                 row_k['trace_sha256'] = trace_sha256(tr_k)
                 anchor_cands.append(row_k)
                 anchor_grids.append(grid8.detach().float().cpu())
@@ -1162,16 +1341,29 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
             b3_bin_path.write_bytes(anchor_bins[best_b3_k])
             ind_b3 = independent_decode_3b(
                 b3_bin_path, anchor_bank.bank_type, manifest_path,
-                model=exp.model, codec=exp.codec, lut=exp.lut, device=exp.device,
+                model=exp.model, codec=exp.codec, lut=exp.lut, device=device,
             )
             rate.verify_trace(anchor_traces[best_b3_k], ind_b3['trace'])
             if not torch.equal(anchor_rgbs[best_b3_k], ind_b3['rgb']):
-                raise RuntimeError(f'Base3 独立解码 RGB8 不一致: {name}')
+                raise RuntimeError(f'Base3 独立解码原始张量不一致: {name}')
+            if not torch.equal(_rgb_to_uint8_strict(anchor_rgbs[best_b3_k]), _rgb_to_uint8_strict(ind_b3['rgb'])):
+                raise RuntimeError(f'Base3 独立解码 uint8 RGB8 不一致: {name}')
 
+            b3_enc = float(sum(c['encode_wall_sec'] for c in anchor_cands))
+            b3_dec = float(sum(c['decode_wall_sec'] for c in anchor_cands))
+            b3_met = float(sum(c['metric_wall_sec'] for c in anchor_cands))
+            b3_search = float(sum(c['cand_search_wall_sec'] for c in anchor_cands))
+            b3_verify = float(sum(c['verification_wall_sec'] for c in anchor_cands) + ind_b3['independent_decode_sec'])
             base3_row = dict(anchor_cands[best_b3_k])
             base3_row['selected_cand_idx'] = int(best_b3_k)
             base3_row['independent_verified'] = True
-            base3_row['bank_encode_wall_sec'] = float(sum(c['encode_wall_sec'] for c in anchor_cands))
+            base3_row['prior_extract_wall_sec'] = prior_extract_wall_sec
+            base3_row['bank_encode_wall_sec'] = b3_enc
+            base3_row['bank_decode_wall_sec'] = b3_dec
+            base3_row['bank_metric_wall_sec'] = b3_met
+            base3_row['bank_search_wall_sec'] = b3_search
+            base3_row['end_to_end_wall_sec'] = float(prior_extract_wall_sec + b3_search)
+            base3_row['verification_wall_sec'] = b3_verify
             base3_row['bank_total_trials'] = int(sum(c['trials'] for c in anchor_cands))
 
             anchors_cached = {
@@ -1179,18 +1371,25 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
                 'crop_meta': expected_crop_meta,
                 'protocol_version': PROTOCOL_VERSION,
                 'ckpt_m2_sha256': manifest['ckpt_m2_sha256'],
+                'prior_extract_wall_sec': prior_extract_wall_sec,
                 'native': exp.native_row,
                 'Uniform_2B': r_u2,
                 'Antithetic_2B': r_b2,
                 'M2_s2_2B': r_c2,
                 'anchors_3b': anchor_cands,
                 'Base3_3B': base3_row,
-                'img0_anchor_2b_verified': bool(checks['anchor_2b_matches_stage36a_img0'] if img_idx == 0 else True),
+                'anchor_2b_verified_vs_stage36a': bool(anchor_2b_ok),
                 'img0_phase1_feat10_verified': bool(checks['phase1_live_feat10_matches_saved_pt_img0'] if (split_name == 'phase1' and img_idx == 0) else False),
             }
             s34.atomic_torch_save({
                 'image': name,
                 'crop_meta': expected_crop_meta,
+                'causal_features': {
+                    'h': h_f.detach().float().cpu(),
+                    'z': z_f.detach().float().cpu(),
+                    'prob6': prob6.detach().float().cpu(),
+                    'feat10': feat10.detach().float().cpu(),
+                },
                 'anchor_grids_3': torch.stack(anchor_grids, dim=0),
                 'anchor_bins_3_u8': {
                     str(k): torch.tensor(list(anchor_bins[k]), dtype=torch.uint8)
@@ -1199,10 +1398,10 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
             }, anchor_pt_path)
             s31.save_atomic(anchor_rec_path, anchors_cached)
         else:
-            if img_idx == 0:
-                checks['anchor_2b_matches_stage36a_img0'] = bool(anchors_cached.get('img0_anchor_2b_verified', False))
-                if split_name == 'phase1':
-                    checks['phase1_live_feat10_matches_saved_pt_img0'] = bool(anchors_cached.get('img0_phase1_feat10_verified', False))
+            if split_name == 'phase2' and not anchors_cached.get('anchor_2b_verified_vs_stage36a', False):
+                checks['all_images_anchor_2b_matches_stage36a'] = False
+            if img_idx == 0 and split_name == 'phase1':
+                checks['phase1_live_feat10_matches_saved_pt_img0'] = bool(anchors_cached.get('img0_phase1_feat10_verified', False))
             if not anchors_cached['Base3_3B'].get('independent_verified', False):
                 checks['base3_all_images_independent_verified'] = False
 
@@ -1210,6 +1409,7 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
         anchor_cands_3 = anchors_cached['anchors_3b']
         u0_row = anchor_cands_3[0]
         native_row = anchors_cached['native']
+        cached_prior_sec = float(anchors_cached.get('prior_extract_wall_sec', prior_extract_wall_sec))
         anchor_pt_loaded = None
 
         img_banks_out = {}
@@ -1227,21 +1427,24 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
             if anchor_pt_loaded is None:
                 anchor_pt_loaded = torch.load(anchor_pt_path, map_location='cpu', weights_only=True)
 
-            # 首图额外对复用锚点 k=0..2 在当前 bank 文件下做独立重载解码验证（比特级 rgb + trace SHA-256，确保 16/16 全覆盖）
+            # 首图额外对复用锚点 k=0..2 在当前 bank 文件下做独立重载解码验证（比特级 rgb + uint8 + trace SHA-256，确保 16/16 全覆盖）
             img0_anchors_ok = True
+            extra_verify_sec = 0.0
             if img_idx == 0:
                 for k in (0, 1, 2):
                     tmp_b = img_dir / f'_verify_img0_{b}_k{k}.bin'
                     tmp_b.write_bytes(bytes(anchor_pt_loaded['anchor_bins_3_u8'][str(k)].tolist()))
                     ind_a = independent_decode_3b(
                         tmp_b, b, manifest_path,
-                        model=exp.model, codec=exp.codec, lut=exp.lut, device=exp.device,
+                        model=exp.model, codec=exp.codec, lut=exp.lut, device=device,
                     )
                     tmp_b.unlink()
+                    extra_verify_sec += float(ind_a['independent_decode_sec'])
                     if (ind_a['bin_bytes'] != anchor_cands_3[k]['actual_bytes']
                             or ind_a['scale_q8'] != anchor_cands_3[k]['scale_q8']
                             or ind_a['cand_idx'] != k
                             or tensor_sha256(ind_a['rgb']) != anchor_cands_3[k]['rgb_sha256']
+                            or tensor_sha256(_rgb_to_uint8_strict(ind_a['rgb'])) != anchor_cands_3[k]['rgb_uint8_sha256']
                             or trace_sha256(ind_a['trace']) != anchor_cands_3[k]['trace_sha256']):
                         img0_anchors_ok = False
                         raise RuntimeError(f'首图独立重载锚点比特级校验失败: bank={b}, k={k}')
@@ -1252,14 +1455,14 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
             nonanchor_traces = {}
             nonanchor_rgbs = {}
             for k in range(3, BANK_SIZE):
-                grid8 = bank.compute_grid8(k, h_f, z_f, mu0=mu0, sigma0=sigma0, prob6=prob6)
+                grid8, pre_hit, is_deg = bank.compute_grid8_with_audit(k, h_f, z_f, mu0=mu0, sigma0=sigma0, prob6=prob6)
                 row_k, tr_k, data_k, rgb_k = measure_bank_compact_3b(
                     args, exp, bank, k, f'bank_{b}_k{k:02d}',
                     uniform_cache=uniform_cache,
                     run_independent_verify=(img_idx == 0),
                     manifest_path=manifest_path,
                 )
-                row_k['spatial_stats'] = grid_spatial_stats(grid8)
+                row_k['spatial_stats'] = grid_spatial_stats(grid8, pre_clamp_hit_frac_8=pre_hit, is_degenerate=is_deg)
                 row_k = _attach_action_value_fields(row_k, u0_row, native_row, args)
                 nonanchor_cands.append(row_k)
                 nonanchor_grids.append(grid8.detach().float().cpu())
@@ -1279,29 +1482,46 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
                 sel_bin_path.write_bytes(bytes(anchor_pt_loaded['anchor_bins_3_u8'][str(best_k)].tolist()))
                 ind_sel = independent_decode_3b(
                     sel_bin_path, b, manifest_path,
-                    model=exp.model, codec=exp.codec, lut=exp.lut, device=exp.device,
+                    model=exp.model, codec=exp.codec, lut=exp.lut, device=device,
                 )
+                extra_verify_sec += float(ind_sel['independent_decode_sec'])
                 if (ind_sel['bin_bytes'] != all_cands_16[best_k]['actual_bytes']
                         or ind_sel['scale_q8'] != all_cands_16[best_k]['scale_q8']
                         or ind_sel['cand_idx'] != best_k
                         or tensor_sha256(ind_sel['rgb']) != all_cands_16[best_k]['rgb_sha256']
+                        or tensor_sha256(_rgb_to_uint8_strict(ind_sel['rgb'])) != all_cands_16[best_k]['rgb_uint8_sha256']
                         or trace_sha256(ind_sel['trace']) != all_cands_16[best_k]['trace_sha256']):
                     raise RuntimeError(f'选中锚点独立解码比特级校验失败: {name} bank={b} k={best_k}')
             else:
                 sel_bin_path.write_bytes(nonanchor_bins[best_k])
                 ind_sel = independent_decode_3b(
                     sel_bin_path, b, manifest_path,
-                    model=exp.model, codec=exp.codec, lut=exp.lut, device=exp.device,
+                    model=exp.model, codec=exp.codec, lut=exp.lut, device=device,
                 )
+                extra_verify_sec += float(ind_sel['independent_decode_sec'])
                 rate.verify_trace(nonanchor_traces[best_k], ind_sel['trace'])
                 if not torch.equal(nonanchor_rgbs[best_k], ind_sel['rgb']):
-                    raise RuntimeError(f'选中候选独立解码 RGB8 不一致: {name} bank={b} k={best_k}')
+                    raise RuntimeError(f'选中候选独立解码原始张量不一致: {name} bank={b} k={best_k}')
+                if not torch.equal(_rgb_to_uint8_strict(nonanchor_rgbs[best_k]), _rgb_to_uint8_strict(ind_sel['rgb'])):
+                    raise RuntimeError(f'选中候选独立解码 uint8 RGB8 不一致: {name} bank={b} k={best_k}')
+
+            b_enc = float(sum(c['encode_wall_sec'] for c in all_cands_16))
+            b_dec = float(sum(c['decode_wall_sec'] for c in all_cands_16))
+            b_met = float(sum(c['metric_wall_sec'] for c in all_cands_16))
+            b_search = float(sum(c['cand_search_wall_sec'] for c in all_cands_16))
+            b_verify = float(sum(c['verification_wall_sec'] for c in all_cands_16) + extra_verify_sec)
 
             selected_row = dict(all_cands_16[best_k])
             selected_row['selected_cand_idx'] = best_k
             selected_row['selected_slot_name'] = bank.slot_names[best_k]
             selected_row['independent_verified'] = True
-            selected_row['bank_encode_wall_sec'] = float(sum(c['encode_wall_sec'] for c in all_cands_16))
+            selected_row['prior_extract_wall_sec'] = cached_prior_sec
+            selected_row['bank_encode_wall_sec'] = b_enc
+            selected_row['bank_decode_wall_sec'] = b_dec
+            selected_row['bank_metric_wall_sec'] = b_met
+            selected_row['bank_search_wall_sec'] = b_search
+            selected_row['end_to_end_wall_sec'] = float(cached_prior_sec + b_search)
+            selected_row['verification_wall_sec'] = b_verify
             selected_row['bank_total_trials'] = int(sum(c['trials'] for c in all_cands_16))
 
             # 子库免费拆解：R_zero_only（排除 k=1,2 的纯零先验随机 14 候选）与 S_zero_fit（排除 S-C Ridge 的 13 候选）
@@ -1317,6 +1537,9 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
             if img_idx == 0:
                 checks['img0_all_candidates_independent_verified'][b] = img0_all16_ok
 
+            all_grids_16 = torch.cat((anchor_pt_loaded['anchor_grids_3'], torch.stack(nonanchor_grids, dim=0)), dim=0)
+            actual_uniqueness = count_effective_unique_grids(all_grids_16)
+
             br = {
                 'image': name,
                 'crop_meta': expected_crop_meta,
@@ -1325,10 +1548,10 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
                 'selected_cand_idx': best_k,
                 'selected_row': selected_row,
                 'sub_selections': sub_selections,
+                'actual_uniqueness': actual_uniqueness,
                 'candidates': all_cands_16,
                 'img0_all_16_independent_verified': img0_all16_ok,
             }
-            all_grids_16 = torch.cat((anchor_pt_loaded['anchor_grids_3'], torch.stack(nonanchor_grids, dim=0)), dim=0)
             s34.atomic_torch_save({
                 'image': name,
                 'crop_meta': expected_crop_meta,
@@ -1365,10 +1588,13 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
             'banks': img_banks_out,
         })
 
-        parts = [f"nat={row['native']['rd_stream_total']:.5f}", f"B3={row['Base3_3B']['rd_stream_total']:.5f}(k{row['Base3_3B']['selected_cand_idx']})"]
+        parts = [
+            f"nat={row['native']['rd_stream_total']:.5f}",
+            f"B3={row['Base3_3B']['rd_stream_total']:.5f}(k{row['Base3_3B']['selected_cand_idx']},{row['Base3_3B']['bank_search_wall_sec']:.1f}s)",
+        ]
         for b in banks_to_run:
             sr = row[f'Bank_{b}_3B']
-            parts.append(f"{b}={sr['rd_stream_total']:.5f}(k{sr['selected_cand_idx']},{sr['bank_encode_wall_sec']:.1f}s)")
+            parts.append(f"{b}={sr['rd_stream_total']:.5f}(k{sr['selected_cand_idx']},{sr['bank_search_wall_sec']:.1f}s)")
         print(f'[36B-{split_name} {img_idx+1:2d}/{len(samples)}] {name} ' + ' | '.join(parts), flush=True)
 
         if exp is not None:
@@ -1388,7 +1614,7 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
     means = {lbl: s33.average_metric_rows([r[lbl] for r in summary_rows]) for lbl in labels}
     byte_stats = {lbl: s33.byte_error_summary(summary_rows, lbl, args.byte_tolerance) for lbl in labels if lbl != 'native'}
 
-    # Base3 诊断 + 各候选库槽位命中直方图、耗时、纯码率驱动占比与平滑度/幅值审计
+    # Base3 诊断 + 各候选库槽位命中直方图、完整搜索耗时、有效候选数与平滑度/裁剪审计
     b3_rows = [r['Base3_3B'] for r in bank_eval_rows]
     b3_hist = {f'k{k:02d}_{SLOT_NAMES_BASE[k]}': 0 for k in (0, 1, 2)}
     for sr in b3_rows:
@@ -1397,7 +1623,13 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
     base3_diagnostics = {
         'selection_histogram': b3_hist,
         'rate_driven_selected_count': int(sum(1 for sr in b3_rows if sr.get('rate_driven_vs_native', False))),
+        'mean_prior_extract_wall_sec': float(statistics.mean(sr['prior_extract_wall_sec'] for sr in b3_rows)),
         'mean_bank_encode_wall_sec': float(statistics.mean(sr['bank_encode_wall_sec'] for sr in b3_rows)),
+        'mean_bank_decode_wall_sec': float(statistics.mean(sr['bank_decode_wall_sec'] for sr in b3_rows)),
+        'mean_bank_metric_wall_sec': float(statistics.mean(sr['bank_metric_wall_sec'] for sr in b3_rows)),
+        'mean_bank_search_wall_sec': float(statistics.mean(sr['bank_search_wall_sec'] for sr in b3_rows)),
+        'mean_end_to_end_wall_sec': float(statistics.mean(sr['end_to_end_wall_sec'] for sr in b3_rows)),
+        'mean_verification_wall_sec': float(statistics.mean(sr['verification_wall_sec'] for sr in b3_rows)),
         'mean_bank_total_trials': float(statistics.mean(sr['bank_total_trials'] for sr in b3_rows)),
         'mean_selected_decode_wall_sec': float(statistics.mean(sr['decode_wall_sec'] for sr in b3_rows)),
     }
@@ -1416,6 +1648,8 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
         ]
         phase1_mean_v_by_bank[b] = mean_v_per_slot
         sel_rows = [r['banks'][b]['selected_row'] for r in bank_eval_rows]
+        uniq_counts = [int(r['banks'][b]['actual_uniqueness']['effective_unique_candidates']) for r in bank_eval_rows]
+        deg_counts = [len(r['banks'][b]['actual_uniqueness']['degenerate_non_k0_slots']) for r in bank_eval_rows]
         slot_spatial_summary = []
         for k in range(BANK_SIZE):
             c_list = [r['banks'][b]['candidates'][k] for r in bank_eval_rows]
@@ -1427,14 +1661,26 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
                 'mean_v_rd_vs_native': float(statistics.mean(c['v_rd_vs_native'] for c in c_list)),
                 'mean_std_32': float(statistics.mean(c['spatial_stats']['std_32'] for c in c_list)),
                 'mean_tv_32': float(statistics.mean(c['spatial_stats']['tv_32'] for c in c_list)),
-                'mean_clamp_hit_frac_8': float(statistics.mean(c['spatial_stats']['clamp_hit_frac_8'] for c in c_list)),
+                'mean_pre_clamp_hit_frac_8': float(statistics.mean(c['spatial_stats'].get('pre_clamp_hit_frac_8', 0.0) for c in c_list)),
+                'mean_post_clamp_boundary_frac_8': float(statistics.mean(c['spatial_stats'].get('post_clamp_boundary_frac_8', c['spatial_stats']['clamp_hit_frac_8']) for c in c_list)),
+                'n_images_degenerate': int(sum(1 for c in c_list if c['spatial_stats'].get('is_degenerate', False))),
             })
         bank_diagnostics[b] = {
-            'effective_unique_candidates': int(manifest['banks'][b]['effective_unique_candidates']),
+            'nominal_unique_candidates': int(manifest['banks'][b]['effective_unique_candidates']),
+            'actual_unique_candidates_mean': float(statistics.mean(uniq_counts)),
+            'actual_unique_candidates_min': int(min(uniq_counts)),
+            'actual_unique_candidates_per_image': uniq_counts,
+            'actual_degenerate_non_k0_slots_mean': float(statistics.mean(deg_counts)),
             'n_distinct_slots_selected': int(sum(1 for v in sel_hist.values() if v > 0)),
             'selection_histogram': sel_hist,
             'rate_driven_selected_count': int(sum(1 for sr in sel_rows if sr.get('rate_driven_vs_native', False))),
+            'mean_prior_extract_wall_sec': float(statistics.mean(sr['prior_extract_wall_sec'] for sr in sel_rows)),
             'mean_bank_encode_wall_sec': float(statistics.mean(sr['bank_encode_wall_sec'] for sr in sel_rows)),
+            'mean_bank_decode_wall_sec': float(statistics.mean(sr['bank_decode_wall_sec'] for sr in sel_rows)),
+            'mean_bank_metric_wall_sec': float(statistics.mean(sr['bank_metric_wall_sec'] for sr in sel_rows)),
+            'mean_bank_search_wall_sec': float(statistics.mean(sr['bank_search_wall_sec'] for sr in sel_rows)),
+            'mean_end_to_end_wall_sec': float(statistics.mean(sr['end_to_end_wall_sec'] for sr in sel_rows)),
+            'mean_verification_wall_sec': float(statistics.mean(sr['verification_wall_sec'] for sr in sel_rows)),
             'mean_bank_total_trials': float(statistics.mean(sr['bank_total_trials'] for sr in sel_rows)),
             'mean_selected_decode_wall_sec': float(statistics.mean(sr['decode_wall_sec'] for sr in sel_rows)),
             'per_slot_summary': slot_spatial_summary,
@@ -1487,6 +1733,13 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
             for b in banks_to_run
         }
 
+    split_hard_ok = bool(
+        checks['base3_all_images_independent_verified']
+        and all(checks['img0_all_candidates_independent_verified'].values())
+        and all(checks['all_images_selected_independent_verified'].values())
+        and (checks['phase1_live_feat10_matches_saved_pt_img0'] if split_name == 'phase1' else checks['all_images_anchor_2b_matches_stage36a'])
+    )
+
     summary = {
         'protocol': {
             'protocol_version': PROTOCOL_VERSION,
@@ -1501,15 +1754,12 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
                 'Bank_S_3B__Base3_3B__all',
                 'Bank_S_3B__Bank_R_3B__all',
             ],
-            'byte_overhead_protocol': '3B = 2B int16 scale_q8 + 1B uint8 cand_idx (all 3B included in rate matching and RD; shared bank agreed a priori)',
+            'byte_overhead_protocol': '3B = 2B int16 scale_q8 + 1B uint8 cand_idx ∈ [0,15] (all 3B included in rate matching and RD; shared bank agreed a priori)',
+            'bootstrap_resamples': 4000,
             'sigma_med_abs_u_star': manifest['sigma_med_abs_u_star'],
             'ridge_lambda_prelocked': manifest['ridge_lambda'],
             'checks': checks,
-            'all_hard_checks_passed': bool(
-                checks['base3_all_images_independent_verified']
-                and all(checks['img0_all_candidates_independent_verified'].values())
-                and all(checks['all_images_selected_independent_verified'].values())
-            ),
+            'all_hard_checks_passed': split_hard_ok,
         },
         'phase2_teacher_ceilings_ref': (
             {k: v for k, v in phase2_ceilings.items() if k != 'per_image_rows'}
@@ -1547,12 +1797,14 @@ def validate_args(parser, args):
         args.rate_weight = args.checkpoint_lambda
     if not (args.teacher_bank_dir / 'manifest.json').is_file():
         parser.error(f'教师库缺少 manifest.json: {args.teacher_bank_dir}')
-    if not (args.phase1_dir / 'summary.json').is_file():
-        parser.error(f'缺少 Stage 36A Phase 1 目录或 summary.json: {args.phase1_dir}')
+    if not (args.phase1_dir / 'summary.json').is_file() or not (args.phase1_dir / 'trajectories_raw.json').is_file():
+        parser.error(f'缺少 Stage 36A Phase 1 目录或关键 JSON: {args.phase1_dir}')
+    if not (args.phase2_36a_dir / 'summary.json').is_file() or not (args.phase2_36a_dir / 'trajectories_raw.json').is_file():
+        parser.error(f'缺少强制要求的 Stage 36A Phase 2 目录或关键 JSON: {args.phase2_36a_dir}')
     if not args.ckpt_antithetic.is_file():
         parser.error(f'--ckpt-antithetic 不存在: {args.ckpt_antithetic}')
-    if not args.ckpt_m2.is_file():
-        parser.error(f'--ckpt-m2 不存在: {args.ckpt_m2}')
+    if not args.ckpt_m2.is_file() or not args.ckpt_m2.with_suffix('.json').is_file():
+        parser.error(f'--ckpt-m2 或其配套 .json 不存在: {args.ckpt_m2}')
     if args.ridge_lambda <= 0:
         parser.error('--ridge-lambda 必须 > 0')
     try:
@@ -1566,9 +1818,8 @@ def validate_args(parser, args):
 def build_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ('repo', 'unet-config', 'scheduler-config', 'vae', 'checkpoint-dir', 'manifest',
-                'teacher-bank-dir', 'phase1-dir', 'ckpt-antithetic', 'ckpt-m2', 'output'):
+                'teacher-bank-dir', 'phase1-dir', 'phase2-36a-dir', 'ckpt-antithetic', 'ckpt-m2', 'output'):
         parser.add_argument(f'--{key}', type=Path, required=True)
-    parser.add_argument('--phase2-36a-dir', type=Path, help='Stage 36A Phase 2 目录（用于同图恢复率对照与 2B 首图核验）')
     parser.add_argument('--stage31-plan', type=Path, help='Stage 31 plan.json（用于 Phase 2 样本溯源核对）')
     parser.add_argument('--iqa-packages', type=Path)
     parser.add_argument('--banks', type=str, default='R,P,S', help='运行哪些候选库：如 R,P（36B-1）或 R,P,S（36B-2）')
@@ -1606,12 +1857,33 @@ def main():
         splits, train_items, max(args.n_phase2_eval, 16), args.seed, args.stage31_plan,
     )
     phase2_names_all = [c['name'] for c in phase2_chosen]
+    phase2_ceilings = _load_phase2_teacher_ceilings(args.phase2_36a_dir, phase2_chosen[:args.n_phase2_eval])
+
+    # 在任何 GPU 评估之前现算当前命令行指定的权重与配置 SHA-256
+    live_ckpt_anti_sha = base.sha256(args.ckpt_antithetic)
+    live_ckpt_m2_sha = base.sha256(args.ckpt_m2)
+    live_ckpt_m2_json_sha = base.sha256(args.ckpt_m2.with_suffix('.json'))
+    live_p1_sum_sha = base.sha256(args.phase1_dir / 'summary.json')
+    live_p1_raw_sha = base.sha256(args.phase1_dir / 'trajectories_raw.json')
 
     args.output.mkdir(parents=True, exist_ok=True)
     bank_dir = args.output / 'banks'
     manifest_path = bank_dir / 'bank_manifest.json'
     if args.resume and manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text())
+        if live_ckpt_anti_sha != manifest.get('ckpt_antithetic_sha256'):
+            raise RuntimeError('--resume 校验失败：当前 --ckpt-antithetic 与旧候选库 SHA-256 不符！')
+        if live_ckpt_m2_sha != manifest.get('ckpt_m2_sha256'):
+            raise RuntimeError('--resume 校验失败：当前 --ckpt-m2 与旧候选库 SHA-256 不符！')
+        if live_ckpt_m2_json_sha != manifest.get('ckpt_m2_json_sha256'):
+            raise RuntimeError('--resume 校验失败：当前 M2 配套 .json 与旧候选库 SHA-256 不符！')
+        p1_h = manifest.get('phase1_source_hashes', {})
+        if p1_h.get('summary.json') != live_p1_sum_sha or p1_h.get('trajectories_raw.json') != live_p1_raw_sha:
+            raise RuntimeError('--resume 校验失败：Phase 1 教师来源文件哈希与旧候选库不符！')
+        for fname, exp_sha in p1_h.get('trajectories_tensors', {}).items():
+            tp = args.phase1_dir / 'trajectories_tensors' / fname
+            if not tp.is_file() or base.sha256(tp) != exp_sha:
+                raise RuntimeError(f'--resume 校验失败：Phase 1 张量 {fname} 哈希不符！')
         for b in ALL_BANKS:
             bp = Path(manifest['banks'][b]['path'])
             if base.sha256(bp) != manifest['banks'][b]['sha256']:
@@ -1629,15 +1901,21 @@ def main():
         'protocol_version': PROTOCOL_VERSION,
         'prelocked_primary_bank': PRELOCKED_PRIMARY_BANK,
         'fingerprints': fingerprints,
-        'ckpt_m2_sha256': manifest['ckpt_m2_sha256'],
+        'ckpt_antithetic_sha256': live_ckpt_anti_sha,
+        'ckpt_m2_sha256': live_ckpt_m2_sha,
+        'ckpt_m2_json_sha256': live_ckpt_m2_json_sha,
+        'phase1_source_hashes': manifest['phase1_source_hashes'],
+        'phase2_source_hashes': phase2_ceilings['phase2_source_hashes'],
         'stage31_plan_sha256': s31_plan_sha,
         'bank_manifest_sha256': base.sha256(manifest_path),
         'device': torch.cuda.get_device_name() if torch.cuda.is_available() else 'cpu',
     }
     if args.resume and cfg_path.is_file():
         old_cfg = json.loads(cfg_path.read_text())
-        for key in ('protocol_version', 'fingerprints', 'ckpt_m2_sha256', 'stage31_plan_sha256',
-                    'bank_manifest_sha256', 'ridge_lambda', 'seed', 'n_phase1_eval', 'n_phase2_eval'):
+        for key in ('protocol_version', 'fingerprints', 'ckpt_antithetic_sha256', 'ckpt_m2_sha256',
+                    'ckpt_m2_json_sha256', 'phase1_source_hashes', 'phase2_source_hashes',
+                    'stage31_plan_sha256', 'bank_manifest_sha256', 'ridge_lambda', 'seed',
+                    'n_phase1_eval', 'n_phase2_eval'):
             if old_cfg.get(key) != new_cfg.get(key):
                 raise RuntimeError(f'--resume 配置校验失败 ({key} 不一致)，拒绝混用旧目录！')
         s31.save_atomic(cfg_path, new_cfg)
@@ -1662,11 +1940,7 @@ def main():
         phase2_ceilings=None,
     )
 
-    # 2) Phase 2 开发验证集真实 3B 评估（同图教师恢复率 + 独立解码器比特级回环 + Top-M Regret）
-    phase2_ceilings = (
-        _load_phase2_teacher_ceilings(args.phase2_36a_dir, phase2_names_all[:args.n_phase2_eval])
-        if args.phase2_36a_dir is not None else None
-    )
+    # 2) Phase 2 开发验证集真实 3B 评估（严格同图同裁块教师恢复率 + 独立解码器比特级回环 + Top-M Regret）
     p2_summary, _ = evaluate_split(
         args, prepared, train_items,
         split_name='phase2',
@@ -1679,7 +1953,12 @@ def main():
         phase2_ceilings=phase2_ceilings,
     )
 
-    # 顶层综合摘要（方便快速核对 Phase 1 vs Phase 2 与协议完整性）
+    both_hard_passed = bool(
+        p1_summary['protocol']['all_hard_checks_passed']
+        and p2_summary['protocol']['all_hard_checks_passed']
+    )
+
+    # 顶层综合摘要（方便快速核对 Phase 1 vs Phase 2 与完整硬门控状态）
     top_summary = {
         'protocol_version': PROTOCOL_VERSION,
         'prelocked_primary_bank': PRELOCKED_PRIMARY_BANK,
@@ -1690,11 +1969,16 @@ def main():
         'phase1_means': p1_summary['means'],
         'phase2_means': p2_summary['means'],
         'phase2_teacher_recovery_table': p2_summary['teacher_recovery_table'],
+        'phase1_all_hard_checks_passed': p1_summary['protocol']['all_hard_checks_passed'],
         'phase2_all_hard_checks_passed': p2_summary['protocol']['all_hard_checks_passed'],
+        'all_hard_checks_passed': both_hard_passed,
     }
     s31.save_atomic(args.output / 'summary.json', top_summary)
-    if not p2_summary['protocol']['all_hard_checks_passed']:
-        raise RuntimeError('Phase 2 独立解码器比特级回环或硬门控未全部通过！')
+    if not both_hard_passed:
+        raise RuntimeError(
+            f"硬门控未全部通过: phase1={p1_summary['protocol']['all_hard_checks_passed']}, "
+            f"phase2={p2_summary['protocol']['all_hard_checks_passed']}"
+        )
     print('STAGE 36B COMPLETE', flush=True)
 
 
