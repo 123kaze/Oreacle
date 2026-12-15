@@ -141,8 +141,10 @@ def _rgb_to_uint8_strict(rgb):
 
 
 def tensor_sha256(t):
-    """无额外依赖的张量字节级 SHA-256（含 shape 与 dtype，确保跨 --resume 比特级核验）。"""
+    """无额外依赖的张量数值级 SHA-256（含 shape/dtype，对浮点统一规范化 -0.0 -> +0.0 以匹配 torch.equal 语义）。"""
     tc = t.detach().cpu().contiguous().clone()
+    if tc.is_floating_point():
+        tc = tc + 0.0  # IEEE-754: -0.0 + 0.0 == +0.0，其余非零位完全不变
     h = hashlib.sha256()
     h.update(f'{tuple(tc.shape)}|{tc.dtype}|'.encode('utf-8'))
     h.update(bytes(tc.untyped_storage()))
@@ -150,11 +152,13 @@ def tensor_sha256(t):
 
 
 def trace_sha256(trace):
-    """对解码/编码 trace 的 delta 与全部 symbols 计算比特级 SHA-256。"""
+    """对解码/编码 trace 的全部 5 项核验键（y_hat/delta/proxy/symbols/indexes）计算 SHA-256，对齐 rate.verify_trace。"""
     h = hashlib.sha256()
-    h.update(tensor_sha256(trace['delta']).encode('utf-8'))
-    for sym in trace['symbols']:
-        h.update(tensor_sha256(sym).encode('utf-8'))
+    for key in ('y_hat', 'delta', 'proxy'):
+        h.update(tensor_sha256(trace[key]).encode('utf-8'))
+    for key in ('symbols', 'indexes'):
+        for item in trace[key]:
+            h.update(tensor_sha256(item).encode('utf-8'))
     return h.hexdigest()
 
 
