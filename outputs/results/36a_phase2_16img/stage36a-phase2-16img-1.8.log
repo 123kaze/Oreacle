@@ -1,0 +1,29 @@
+[INFO] using lora to Unet
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:208: UserWarning: The parameter 'pretrained' is deprecated since 0.13 and may be removed in the future, please use 'weights' instead.
+  warnings.warn(
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=AlexNet_Weights.IMAGENET1K_V1`. You can also use `weights=AlexNet_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading pretrained model LPIPS from /root/autodl-tmp/diffeic-smoke/torch-cache/hub/checkpoints/LPIPS_v0.1_alex-df73285e.pth
+/root/autodl-tmp/diffeic-smoke/runtime/lib/python3.12/site-packages/pyiqa/archs/arch_util.py:55: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  state_dict = torch.load(model_path, map_location=torch.device('cpu'))
+/root/miniconda3/lib/python3.12/site-packages/torchvision/models/_utils.py:223: UserWarning: Arguments other than a weight enum or `None` for 'weights' are deprecated since 0.13 and may be removed in the future. The current behavior is equivalent to passing `weights=VGG16_Weights.IMAGENET1K_V1`. You can also use `weights=VGG16_Weights.DEFAULT` to get the most up-to-date weights.
+  warnings.warn(msg)
+Loading pretrained model DISTS from /root/autodl-tmp/diffeic-smoke/torch-cache/hub/checkpoints/DISTS_weights-f5e65c96.pth
+[36A-Check] cache .bin + B_T0(hz) + C_T0(causal M2) deployed bit-exact PASSED!
+[36A  1/16] 0149.png nat=0.32549 | A(0/1/4)=0.32560/0.31096/0.30663 | B(0/H/R1/1/4)=0.32326/0.31755/0.31675/0.31673/0.31435 | C(0/1/4)=0.32057/0.31925/0.31203
+[36A  2/16] 0425.png nat=0.27765 | A(0/1/4)=0.27776/0.27507/0.27342 | B(0/H/R1/1/4)=0.28064/0.27896/0.27665/0.27896/0.27896 | C(0/1/4)=0.28091/0.27584/0.27180
+[36A  3/16] 0146.png nat=0.41739 | A(0/1/4)=0.41750/0.40329/0.39780 | B(0/H/R1/1/4)=0.40898/0.40217/0.40898/0.40492/0.39805 | C(0/1/4)=0.40745/0.40359/0.39838
+[36A  4/16] 0453.png nat=0.24289 | A(0/1/4)=0.24300/0.24083/0.23196 | B(0/H/R1/1/4)=0.24321/0.24272/0.24218/0.23681/0.23605 | C(0/1/4)=0.24314/0.24221/0.24221
+[36A  5/16] 0105.png nat=0.33002 | A(0/1/4)=0.33013/0.31930/0.31252 | B(0/H/R1/1/4)=0.32054/0.32054/0.32054/0.32009/0.31101 | C(0/1/4)=0.31658/0.31434/0.31434
+[36A  6/16] 0204.png nat=0.26949 | A(0/1/4)=0.26960/0.26794/0.26504 | B(0/H/R1/1/4)=0.27150/0.26948/0.26960/0.26607/0.25882 | C(0/1/4)=0.27280/0.26619/0.26619
+[36A  7/16] 0002.png nat=0.41561 | A(0/1/4)=0.41572/0.40779/0.39987 | B(0/H/R1/1/4)=0.41227/0.40152/0.40955/0.40152/0.40152 | C(0/1/4)=0.41000/0.39385/0.39385
+[36A  8/16] 0599.png nat=0.19455 | A(0/1/4)=0.19466/0.19192/0.19192 | B(0/H/R1/1/4)=0.19606/0.19229/0.19004/0.19026/0.19026 | C(0/1/4)=0.19629/0.18896/0.18864
+[36A  9/16] 0673.png nat=0.30397 | A(0/1/4)=0.30408/0.30074/0.29830 | B(0/H/R1/1/4)=0.30529/0.30529/0.30529/0.30132/0.30132 | C(0/1/4)=0.30364/0.30252/0.30252
+[36A 10/16] 0770.png nat=0.35668 | A(0/1/4)=0.35679/0.35679/0.35679 | B(0/H/R1/1/4)=0.37920/0.36337/0.36898/0.36219/0.35007 | C(0/1/4)=0.36855/0.36664/0.35861
+[36A 11/16] 0732.png nat=0.41153 | A(0/1/4)=0.41164/0.41001/0.40529 | B(0/H/R1/1/4)=0.41517/0.40998/0.40574/0.40998/0.40781 | C(0/1/4)=0.41326/0.40897/0.40309
+[36A 12/16] 0271.png nat=0.37693 | A(0/1/4)=0.37704/0.36457/0.36457 | B(0/H/R1/1/4)=0.37494/0.37494/0.36979/0.37013/0.36396 | C(0/1/4)=0.37628/0.37192/0.36267
+[36A 13/16] 0335.png nat=0.34720 | A(0/1/4)=0.34731/0.34277/0.33905 | B(0/H/R1/1/4)=0.35078/0.34378/0.34295/0.34441/0.34335 | C(0/1/4)=0.34671/0.34402/0.33717
+[36A 14/16] 0557.png nat=0.41675 | A(0/1/4)=0.41686/0.41328/0.41328 | B(0/H/R1/1/4)=0.42312/0.41246/0.41183/0.41002/0.40124 | C(0/1/4)=0.43014/0.41660/0.41660
+[36A 15/16] 0792.png nat=0.31194 | A(0/1/4)=0.31205/0.30023/0.29178 | B(0/H/R1/1/4)=0.30582/0.29923/0.30582/0.29805/0.29460 | C(0/1/4)=0.30408/0.30201/0.29442
+[36A 16/16] 0392.png nat=0.35391 | A(0/1/4)=0.35402/0.33873/0.33873 | B(0/H/R1/1/4)=0.36073/0.34832/0.34915/0.34518/0.33750 | C(0/1/4)=0.35854/0.33914/0.33828
+STAGE 36A COMPLETE
