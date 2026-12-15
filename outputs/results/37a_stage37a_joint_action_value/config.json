@@ -1,0 +1,39 @@
+{
+  "stage36b_dir": "/root/autodl-tmp/onedc-exp/stage36b-action-bank-1.8",
+  "output": "/root/autodl-tmp/onedc-exp/stage37a-joint-action-value-1.8",
+  "seeds": "231,1231,2231",
+  "seed": 231,
+  "ridge_lambda": 50.0,
+  "lr": 0.001,
+  "weight_decay": 0.01,
+  "rank_beta": 0.5,
+  "rank_tau": 0.5,
+  "device": "auto",
+  "seeds_list": [
+    231,
+    1231,
+    2231
+  ],
+  "protocol_version": "stage37a_joint_action_value_v1",
+  "bank_key": "S",
+  "bank_size": 16,
+  "epoch_grid": [
+    20,
+    40,
+    80,
+    120
+  ],
+  "device_resolved": "cuda",
+  "provenance": {
+    "stage36b_dir": "/root/autodl-tmp/onedc-exp/stage36b-action-bank-1.8",
+    "stage36b_protocol_version": "stage36b_3b_v1",
+    "bank_S_sha256": "0e84701035296592112f6571dbbf02db36c697d4b0d8893cdb1a55cc7c2ad56e",
+    "bank_manifest_sha256": "03ddc3532c1bf777cac443ad6949adcda6e14f433a5901a32191012263e6b809",
+    "phase1_summary_sha256": "fdb03c7f380ab45aa945eb324e30ff6a02a5ef11493c90d5ad4d26b4f43eb5bd",
+    "phase2_summary_sha256": "ae5a65469854b2fcb4cabd54217aa044be0eb772a0cb394b0211fc2fbdbfd7b0",
+    "n_phase1_independent_images": 8,
+    "n_phase2_independent_images": 16,
+    "n_total_independent_images": 24,
+    "n_total_action_records_not_independent": 384
+  }
+}
