@@ -74,14 +74,7 @@ def prelock(args, cli):
     for ds in ('Kodak', 'DIV2K', 'CLIC'):
         rows = [r for r in dataset if r['dataset'] == ds]
         for i, r in enumerate(rows):
-            h, w = r['height'], r['width']
-            if ds != 'Kodak' and cli.geometry == 'center512':
-                if min(h, w) < 512:
-                    raise ValueError('Cannot use a 512 center crop on all sources')
-                x, y = (w-512)//2, (h-512)//2
-                area = [x, y, 512, 512]
-            else:
-                area = [0, 0, w, h]
+            area = protocol.crop_rectangle(r, cli.geometry)
             images.append(dict(**r, crop_xywh=area, save_png=ds == 'Kodak' or i < 2, seed=38000+len(images)))
     src = Path(__file__).resolve().parent
     scripts = sorted([f for f in src.glob('*_onedc_*.py') if f.name[:2].isdigit() and 17 <= int(f.name[:2]) <= 38
@@ -89,7 +82,8 @@ def prelock(args, cli):
     configs = [args.repo/'src/config_inference.yaml', args.unet_config, args.scheduler_config, args.vae/'config.json']
     return dict(protocol='38-3B-v1', images=images, identity_sha256=DATASET_ID, geometry=cli.geometry,
                 pad='replicate right/bottom; original W,H in header; RGB8 and bpp after unpadding',
-                geometry_note='Kodak native; DIV2K and CLIC use the same predeclared rule',
+                geometry_note=('All images at native resolution' if cli.geometry == 'native' else
+                               'Kodak native; DIV2K and CLIC use one unresized 384x384 center crop per source, not full-resolution'),
                 methods=METHODS + (['Learned4'] if usable else []), fixed=list(c.FIXED),
                 rates=list(RATES), source_lambda=1.8, zero_shot_transfer=['2.9', '4.6'],
                 weights={r: MODELS_29 if r == '2.9' else filespec(cli.dirs[r], r) for r in RATES},
@@ -398,7 +392,7 @@ def main():
     p.add_argument('--root', type=Path, default=Path(__file__).resolve().parent.parent)
     p.add_argument('--train', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
-    p.add_argument('--geometry', choices=('native', 'center512'), default='native')
+    p.add_argument('--geometry', choices=protocol.GEOMETRIES, default='native')
     p.add_argument('--rate', choices=RATES, default='1.8')
     p.add_argument('--lambda29', type=Path)
     p.add_argument('--lambda46', type=Path)

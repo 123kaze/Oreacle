@@ -21,6 +21,7 @@ from PIL import Image
 KODAK_NAMES = tuple(f'kodim{i:02}.png' for i in range(1, 25))
 DIV2K_VALID = tuple(f'{i:04}.png' for i in range(801, 901))
 DIV2K_EXCLUDED = frozenset(f'{i:04}.png' for i in range(801, 851))
+GEOMETRIES = ('native', 'center384')
 # Rank names, not pixels, quality measurements, file order, or machine paths.
 DIV2K_NAMES = tuple(sorted(sorted(
     set(DIV2K_VALID) - DIV2K_EXCLUDED,
@@ -94,6 +95,21 @@ def freeze(manifest, clic_dir):
         seen.add(entry['rgb_sha256'])
         rows.append(entry)
     return rows
+
+
+def crop_rectangle(row, geometry):
+    """Return the locked (x, y, width, height), with no resize or source replacement."""
+    if geometry not in GEOMETRIES:
+        raise ValueError(f'Unsupported geometry: {geometry}')
+    width, height = row['width'], row['height']
+    if geometry == 'native' or row['dataset'] == 'Kodak':
+        return [0, 0, width, height]
+    # The locked CLIC set includes a 384-pixel short edge. Use one fixed
+    # rectangle for both non-Kodak datasets so no images are dropped.
+    side = 384
+    if min(width, height) < side:
+        raise ValueError('Cannot use a 384 center crop on all sources')
+    return [(width-side)//2, (height-side)//2, side, side]
 
 
 def _curve(points):

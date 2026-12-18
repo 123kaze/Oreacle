@@ -6,7 +6,7 @@ ROOT=${ONEDC_ROOT:-/root/autodl-tmp/onedc-exp}
 PY="$ROOT/runtime/bin/python"
 TRAIN="$ROOT/stage37b-hard-v2"
 GEOMETRY=${GEOMETRY:-native}
-case "$GEOMETRY" in native|center512) ;; *) exit 2 ;; esac
+case "$GEOMETRY" in native|center384) ;; *) exit 2 ;; esac
 OUT="$ROOT/stage38-v1-$GEOMETRY"
 export TORCH_HOME=/root/autodl-tmp/diffeic-smoke/torch-cache
 export HF_HOME=/root/autodl-tmp/diffeic-smoke/hf-cache
