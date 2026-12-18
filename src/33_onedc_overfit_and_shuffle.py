@@ -30,7 +30,6 @@ import math
 from pathlib import Path
 import statistics
 import time
-from unittest.mock import patch
 
 import numpy as np
 import torch
@@ -90,7 +89,7 @@ class ScalableGainHead(nn.Module):
     def forward(self, h, z, mode='hz'):
         # 直接复用 forward_grid8 再上采样，从结构上保证训练网格与推理部署路径永不分叉（即使触发 clamp）
         grid8 = self.forward_grid8(h, z, mode=mode)
-        out = s32.expand8(grid8)
+        out = s32.expand8(grid8, h.shape[-2:])
         with torch.no_grad():
             bf16_d = torch.exp2(out.float()).to(torch.bfloat16)
             self.last_stats = {
@@ -105,39 +104,13 @@ class ScalableGainHead(nn.Module):
 class CropExperiment(free.ImageExperiment):
     """与 ImageExperiment 完全等价的训练裁块真实码流封装（完整记录 native_trace，避免 object.__new__ 缺字段）。"""
 
-    @torch.no_grad()
-    def __init__(self, args, model, metrics, lut, ref, source, out_dir, name):
-        self.args = args
-        self.model = model
-        self.metrics = metrics
-        self.lut = lut
-        self.codec = model.codec_model
-        self.ref = ref
-        self.source = source
-        self.out = out_dir
-        self.out.mkdir(parents=True, exist_ok=True)
-        self.name = name
-        self.native_trace = {}
+    @classmethod
+    def from_tensor(cls, args, model, metrics, lut, ref, out_dir, name, *, seed=None):
+        """Native experiment on an unpadded [1,3,H,W] reference in [-1,1]."""
+        return cls(args, model, metrics, lut, ref, None, out_dir, name, seed=seed)
 
-        original = self.codec.compress_four_part_prior
-
-        def record_native(*positional, **kwargs):
-            result = original(*positional, **kwargs)
-            self.native_trace.update(
-                y_hat=result[-1],
-                symbols=result[:4],
-                indexes=[self.codec.gaussian_encoder.build_indexes(s) for s in result[4:8]],
-            )
-            return result
-
-        with patch.object(self.codec, 'compress_four_part_prior', new=record_native), \
-             patch.object(self.codec.enc, 'forward', return_value=self.source[1]), \
-             model.network_context_manager:
-            self.native, _ = self.codec.encode(self.ref, self.source[0], 512, 512)
-        (self.out / 'native.bin').write_bytes(self.native)
-        self.target = len(self.native)
-        self.native_rgb = model.decode(stream=self.native)
-        self.native_row = self.score(self.native_rgb, self.native, 0)
+    def __init__(self, args, model, metrics, lut, ref, source, out_dir, name, *, seed=None):
+        self._init_native(args, model, metrics, lut, ref, out_dir, name, source=source, seed=seed)
         self.native_row.update(s32.stream_rd(args, self.native_row))
 
 
@@ -156,7 +129,7 @@ def normalize_grid8_to_up_std(grid8, target_std):
 def shuffle_grid8(grid8, seed):
     """原地随机打乱 8×8 输出图空间位置（保留 8×8 数值集合，但会改变双线性上采样后的 std 与 TV）。"""
     rng = torch.Generator().manual_seed(seed)
-    perm = torch.randperm(64, generator=rng).to(grid8.device)
+    perm = torch.randperm(grid8.shape[-2] * grid8.shape[-1], generator=rng).to(grid8.device)
     shuf = grid8.flatten(2).index_select(2, perm).reshape_as(grid8)
     return shuf - shuf.mean(dim=(-2, -1), keepdim=True)
 
@@ -309,6 +282,8 @@ def measure_compact_with_trace(args, exp, label, mode, head, overhead):
         rgb = exp.model.decode(stream=body)
     rate.verify_trace(trace, alloc.prior.trace)
     row = exp.score(rgb, body, overhead)
+    if mode in ('uniform', 'hz'):
+        fit.save_prediction(rgb, exp.out, f'{label}.png', exp.height, exp.width)
     if path.stat().st_size != row['actual_bytes']:
         raise RuntimeError('落盘文件长度不符')
     if mode == 'uniform' and overhead == 0:
@@ -385,7 +360,7 @@ def run_part_a_shuffle(args, prepared):
     items = []
     for record in selected_records:
         exp = free.ImageExperiment(sub_args, model, device, metrics, lut, record)
-        h_feat, z_feat = s32b.verify_hz_extraction(model, lut, exp.ref, exp.source)
+        h_feat, z_feat = s32b.verify_hz_extraction(model, lut, exp.padded_ref, exp.source)
         preds = {}
         for mname, net in nets.items():
             s32b.verify_grid_consistency(net, h_feat, z_feat, 'hz')
@@ -466,7 +441,8 @@ def run_part_a_shuffle(args, prepared):
                 donor_idx = (i + 1) % n_imgs
                 g_cross = items[donor_idx]['preds'][mname]
                 record_mstats(f'{mname}_cross_image', g_cross)
-                r_cr, _ = measure_compact_with_trace(args, exp, f'{mname}_cross_2', 'oracle', s32.expand8(g_cross), 2)
+                r_cr, _ = measure_compact_with_trace(
+                    args, exp, f'{mname}_cross_2', 'oracle', s32.expand8(g_cross, it['h'].shape[-2:]), 2)
                 row[f'{mname}_cross_image'] = r_cr
 
         rows.append(row)

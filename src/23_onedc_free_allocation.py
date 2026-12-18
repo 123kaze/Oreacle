@@ -2,7 +2,7 @@
 """冻结 OneDC，先求逐图自由量化 Oracle，再比较只训练步长头的四种输入。"""
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import hashlib
 import importlib.util
 import json
@@ -124,13 +124,34 @@ def prepare(args):
     return splits, model, device, metrics, lut, weights
 
 
+def padded_for(codec, ref):
+    """Match OneDC.encode: replicate only the right/bottom border to codec.ds."""
+    from modules.entropy.utils import get_padding_size
+
+    padding = get_padding_size(*ref.shape[-2:], p=codec.ds)
+    return F.pad(ref, padding, mode='replicate') if any(padding) else ref
+
+
 @torch.no_grad()
 def source_for(model, ref, seed):
+    padded = padded_for(model.codec_model, ref)
     torch.manual_seed(seed)
-    latent = model.vae_encode_image(ref)
+    latent = model.vae_encode_image(padded)
     with model.network_context_manager:
-        analysis = model.codec_model.enc(ref, latent)
+        analysis = model.codec_model.enc(padded, latent)
     return latent, analysis
+
+
+def forward_valid(model, ref, latent, timestep):
+    """Run under the caller's allocation context; charge padded symbols to valid pixels."""
+    padded = padded_for(model.codec_model, ref)
+    x0, enc = model.forward_codec_unet(padded, latent, timestep, None)
+    if padded is not ref:
+        height, width = ref.shape[-2:]
+        ratio = (padded.shape[-2] * padded.shape[-1]) / (height * width)
+        for key in ('bpp_y', 'bpp_hard_y'):
+            enc[key] = enc[key] * ratio
+    return x0, enc
 
 
 def objective(args, model, metrics, lut, ref, source, mode, control, diagnostic=False):
@@ -141,8 +162,8 @@ def objective(args, model, metrics, lut, ref, source, mode, control, diagnostic=
     # 仅让量化用 STE、训练率项用均匀噪声；各子模块保持 eval，禁止更新基础模型。
     with patch.object(codec, 'training', True), patch.object(codec.enc, 'forward', return_value=analysis), \
             allocation.attach(), model.network_context_manager:
-        x0, enc = model.forward_codec_unet(ref, latent, t, None)
-    rgb = rgb01(model.vae_decode_image(x0.float()))
+        x0, enc = forward_valid(model, ref, latent, t)
+    rgb = rgb01(model.vae_decode_image(x0.float())[..., :ref.shape[-2], :ref.shape[-1]])
     target = rgb01(ref)
     pixel = F.l1_loss(rgb, target)
     lpips = metrics['lpips'](rgb, target).mean()
@@ -179,12 +200,16 @@ def unpack(data):
     return MODES[index], scale, data[HEADER.size:]
 
 
-def measure_stream(body, header):
+def measure_stream(body, header, index_unit_length=14, ds=64):
     from modules.entropy.utils import decode_i
 
-    fields = decode_i(body, 14, 64)
+    fields = decode_i(body, index_unit_length, ds)
     y, z = len(fields['bit_stream_y']), len(fields['bit_stream_z'])
-    return {'y_bytes': y, 'z_bytes': z, 'native_header_bytes': len(body) - y - z,
+    height, width = fields['height'], fields['width']
+    pixels = height * width
+    return {'height': height, 'width': width, 'valid_pixels': pixels,
+            'bpp': 8 * (len(body) + header) / pixels, 'y_bpp': 8 * y / pixels,
+            'y_bytes': y, 'z_bytes': z, 'native_header_bytes': len(body) - y - z,
             'allocation_header_bytes': header, 'header_bytes': len(body) - y - z + header,
             'actual_bytes': len(body) + header}
 
@@ -192,22 +217,38 @@ def measure_stream(body, header):
 class ImageExperiment:
     @torch.no_grad()
     def __init__(self, args, model, device, metrics, lut, record):
-        self.args, self.model, self.metrics, self.lut = args, model, metrics, lut
-        self.codec = model.codec_model
         path = Path(record['path'])
         if fit.splitter.fingerprint(path) != (record['width'], record['height'], record['rgb_sha256']):
             raise ValueError(f'校准图像与清单不一致: {path}')
         px = base.read_rgb(path)
-        y, x = ((n - 512) // 2 for n in px.shape[:2])
-        if min(y, x) < 0:
-            raise ValueError('校准图像小于 512')
-        px = px[y:y+512, x:x+512].copy()
-        self.ref = fit.image_tensor(px, device)
-        self.source = source_for(model, self.ref, args.seed)
-        self.out = args.output / path.stem
-        self.out.mkdir()
-        Image.fromarray(px).save(self.out / 'source.png')
-        self.name = record['name']
+        # Historical calibration and teacher caches use the exact 512 centre crop.
+        # Full-resolution callers use native_resolution=True or CropExperiment.from_tensor.
+        if not getattr(args, 'native_resolution', False):
+            y, x = ((n - 512) // 2 for n in px.shape[:2])
+            if min(y, x) < 0:
+                raise ValueError('校准图像小于 512')
+            px = px[y:y+512, x:x+512]
+        px = px.copy()
+        out = args.output / path.stem
+        out.mkdir()
+        Image.fromarray(px).save(out / 'source.png')
+        self._init_native(args, model, metrics, lut, fit.image_tensor(px, device), out, record['name'])
+        fit.save_prediction(self.native_rgb, self.out, 'native.png', self.height, self.width)
+
+    @torch.no_grad()
+    def _init_native(self, args, model, metrics, lut, ref, out_dir, name, *, source=None, seed=None):
+        if ref.ndim != 4 or ref.shape[:2] != (1, 3) or min(ref.shape[-2:]) < 1:
+            raise ValueError(f'{name}: expected a single [1,3,H,W] reference')
+        self.args, self.model, self.metrics, self.lut = args, model, metrics, lut
+        self.codec = model.codec_model
+        self.ref = ref
+        self.height, self.width = ref.shape[-2:]
+        self.padded_ref = self.padded = padded_for(self.codec, ref)
+        self.source = source if source is not None else source_for(
+            model, self.padded_ref, args.seed if seed is None else seed)
+        self.out = Path(out_dir)
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.name = name
         self.native_trace = {}
         original = self.codec.compress_four_part_prior
 
@@ -217,20 +258,31 @@ class ImageExperiment:
                                      indexes=[self.codec.gaussian_encoder.build_indexes(s) for s in result[4:8]])
             return result
 
-        with patch.object(self.codec, 'compress_four_part_prior', new=record_native), model.network_context_manager:
-            self.native, _ = self.codec.encode(self.ref, self.source[0], 512, 512)
+        with patch.object(self.codec, 'compress_four_part_prior', new=record_native):
+            self.native = self.encode_body()
         (self.out / 'native.bin').write_bytes(self.native)
         self.target = len(self.native)
         self.native_rgb = model.decode(stream=self.native)
         self.native_row = self.score(self.native_rgb, self.native, 0)
-        fit.save_prediction(self.native_rgb, self.out, 'native.png', 512, 512)
+
+    @torch.no_grad()
+    def encode_body(self, alloc=None):
+        """Encode cached padded analysis; OneDC takes original width before height."""
+        with patch.object(self.codec.enc, 'forward', return_value=self.source[1]), \
+             (alloc.attach() if alloc is not None else nullcontext()), self.model.network_context_manager:
+            body, _ = self.codec.encode(self.padded_ref, self.source[0], self.width, self.height)
+        return body
 
     @torch.no_grad()
     def score(self, rgb, body, header):
+        if tuple(rgb.shape[-2:]) != tuple(self.ref.shape[-2:]):
+            raise ValueError(f'{self.name}: 重建尺寸与有效源图尺寸不符 {tuple(rgb.shape[-2:])} != {tuple(self.ref.shape[-2:])}')
         out = (rgb01(rgb) * 255 + .5).floor() / 255
         ref = rgb01(self.ref)
-        report = measure_stream(body, header)
-        report.update(bpp=8 * report['actual_bytes'] / 512**2, byte_error=report['actual_bytes'] - self.target,
+        report = measure_stream(body, header, self.codec.index_unit_length, self.codec.ds)
+        if (report['height'], report['width']) != (self.height, self.width):
+            raise ValueError(f'{self.name}: OneDC 码流尺寸与有效源图尺寸不符')
+        report.update(byte_error=report['actual_bytes'] - self.target,
                       psnr_db=-10 * math.log10(float(F.mse_loss(out, ref))),
                       **{key: float(metric(out, ref).mean()) for key, metric in self.metrics.items()})
         return report
@@ -238,8 +290,7 @@ class ImageExperiment:
     @torch.no_grad()
     def encode(self, mode, control, scale):
         q = Allocation(self.codec, self.lut, mode, control, scale)
-        with patch.object(self.codec.enc, 'forward', return_value=self.source[1]), q.attach(), self.model.network_context_manager:
-            body, _ = self.codec.encode(self.ref, self.source[0], 512, 512)
+        body = self.encode_body(q)
         return pack(mode, scale, body), q.prior.trace
 
     @torch.no_grad()
@@ -283,7 +334,7 @@ class ImageExperiment:
             control = torch.from_numpy(np.load(map_path, allow_pickle=False)).to(self.ref.device)
         rgb, decoded = self.decode(path.read_bytes(), control)
         rate.verify_trace(trace, decoded)
-        fit.save_prediction(rgb, self.out, label + '.png', 512, 512)
+        fit.save_prediction(rgb, self.out, label + '.png', self.height, self.width)
         result = self.score(rgb, actual[HEADER.size:], HEADER.size)
         if result['actual_bytes'] != path.stat().st_size:
             raise RuntimeError('文件长度不符')

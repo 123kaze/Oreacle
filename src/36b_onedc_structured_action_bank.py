@@ -32,7 +32,6 @@ import shutil
 import statistics
 import struct
 import time
-from unittest.mock import patch
 
 import torch
 import torch.nn.functional as F
@@ -165,8 +164,8 @@ def trace_sha256(trace):
 def _tv_l1(x):
     """计算 2D 张量的平均 L1 总变差（水平 + 垂直相邻差分均值）。"""
     xf = x.detach().float()
-    dx = (xf[..., :, 1:] - xf[..., :, :-1]).abs().mean()
-    dy = (xf[..., 1:, :] - xf[..., :-1, :]).abs().mean()
+    dx = xf.diff(dim=-1).abs().mean() if xf.shape[-1] > 1 else 0.0
+    dy = xf.diff(dim=-2).abs().mean() if xf.shape[-2] > 1 else 0.0
     return float(0.5 * (dx + dy))
 
 
@@ -191,8 +190,20 @@ def grid_spatial_stats(grid8, *, pre_clamp_hit_frac_8=None, is_degenerate=None):
     return out
 
 
+def resize_centered_grid(grid, size):
+    """将空间控制图按旧版 align_corners=False 规则插值至目标尺寸并重新施加零均值约束。"""
+    target = tuple(int(v) for v in size)
+    if len(target) != 2 or min(target) < 1:
+        raise ValueError(f'非法控制图目标尺寸: {target}')
+    value = grid.detach().float()
+    # Stored 8×8 templates were already centred when the bank was built.
+    if value.shape[-2:] == target:
+        return value
+    return s32.expand8(value, target)
+
+
 def safe_normalize_to_std32(grid8, target_std32, clamp_val=CLAMP_VAL, eps=DEGENERACY_EPS):
-    """零均值化并按 32×32 上采样标准差归一化至 target_std32；返回 (out, is_degenerate, pre_clamp_hit_frac_8)。"""
+    """Normalize on the /16 grid (32×32 on the original 512 crops) before clamping."""
     g = free.centered(grid8.detach().float())
     cur_std32 = float(s32.expand8(g).std(unbiased=False))
     if cur_std32 < float(eps) or float(target_std32) <= 0.0:
@@ -709,6 +720,7 @@ class StructuredActionBank:
 
         if self.bank_type in ('R', 'P'):
             tpl = self.templates_13[k - 3].to(device=h.device, dtype=torch.float32)
+            tpl = resize_centered_grid(tpl, z.shape[-2:])
             st_meta = self.bank_obj['nonanchor_slot_stats'][k - 3]
             return (
                 tpl.expand(h.shape[0], -1, -1, -1).contiguous(),
@@ -783,12 +795,14 @@ class StructuredActionBank:
         def _control(h, z, mu0=None, sigma0=None):
             if k == 0:
                 return torch.zeros_like(h.float())
+            # Both deploy heads already return centred /16 offsets. Another mean
+            # subtraction here can flip quantization decisions at rounding ties.
             if k == 1:
                 return self.base_net(h, z, 'hz')
             if k == 2:
                 return self.m2_head(h, z, mu0=mu0, sigma0=sigma0)
-            grid8 = self.compute_grid8(k, h, z, mu0=mu0, sigma0=sigma0)
-            return s32.expand8(grid8)
+            grid = self.compute_grid8(k, h, z, mu0=mu0, sigma0=sigma0)
+            return s32.expand8(grid, h.shape[-2:])
 
         return _control
 
@@ -831,9 +845,7 @@ def measure_bank_compact_3b(args, exp, bank, cand_idx, label, *, uniform_cache,
 
     def encode_fn(scale):
         alloc = s35.CausalPriorAllocation(exp.codec, exp.lut, control, scale)
-        with patch.object(exp.codec.enc, 'forward', return_value=exp.source[1]), \
-             alloc.attach(), exp.model.network_context_manager:
-            body, _ = exp.codec.encode(exp.ref, exp.source[0], 512, 512)
+        body = exp.encode_body(alloc)
         return pack_3b(scale, cand_idx, body), alloc.prior.trace
 
     t_enc0 = _sync_time(dev)
@@ -1276,7 +1288,7 @@ def evaluate_split(args, prepared, train_items, *, split_name, n_images, banks_t
                 ref = fit.train_tensor((samp['record'], meta['x'], meta['y']), 512, device, seen)
                 source = free.source_for(model, ref, meta['crop_seed'])
                 exp = s33.CropExperiment(sub_args, model, metrics, lut, ref, source, img_dir, name)
-            pri = s32b.extract_stage33_priors(model, lut, exp.ref, exp.source, verify_causal=True)
+            pri = s32b.extract_stage33_priors(model, lut, exp.padded_ref, exp.source, verify_causal=True)
             h_f, z_f, mu0, sigma0 = pri['h'], pri['z'], pri['mu0'], pri['sigma0']
             prob6 = s35.extract_prob_summary_6ch(mu0, sigma0, grid_hw=z_f.shape[-2:], scale_min=scale_min)
             feat10 = extract_shared_prior_features_10ch(h_f, z_f, prob6)

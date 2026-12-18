@@ -38,8 +38,11 @@ s31 = load_sibling('aligned31', '31_onedc_objective_aligned.py')
 v2, free, base = s31.v2, s31.free, s31.base
 
 
-def expand8(grid):
-    return free.centered(F.interpolate(grid.float(), size=(32, 32), mode='bilinear', align_corners=False))
+def expand8(grid, size=None):
+    """Expand the /64 semantic grid to the /16 latent; 8×8 still maps to 32×32."""
+    if size is None:
+        size = (grid.shape[-2] * 4, grid.shape[-1] * 4)
+    return free.centered(F.interpolate(grid.float(), size=size, mode='bilinear', align_corners=False))
 
 
 def proj_zero_mean(vec):
@@ -59,10 +62,10 @@ def cosine(a, b):
     return float(torch.dot(va, vb) / (na * nb))
 
 
-def normalize_to_std(grid, target_std):
+def normalize_to_std(grid, target_std, size=None):
     g = grid.detach().float()
     g = g - g.mean(dim=(-2, -1), keepdim=True)
-    up = expand8(g)
+    up = expand8(g, size)
     cur = float(up.std(unbiased=False))
     if cur <= 0.0 or target_std <= 0.0:
         return torch.zeros_like(up)
@@ -71,7 +74,13 @@ def normalize_to_std(grid, target_std):
 
 def stream_rd(args, row):
     """基于真实落盘字节数与 RGB8 感知指标计算真实码流率失真目标。"""
-    y_bpp = 8.0 * row['y_bytes'] / (512.0 ** 2)
+    if 'y_bpp' in row:
+        y_bpp = row['y_bpp']
+    elif 'valid_pixels' in row:
+        y_bpp = 8.0 * row['y_bytes'] / row['valid_pixels']
+    else:
+        # Earlier result files have only the total bpp and byte counts.
+        y_bpp = row['bpp'] * row['y_bytes'] / row['actual_bytes']
     return {
         'rd_stream_y': float(args.lpips_weight * row['lpips'] + args.dists_weight * row['dists'] + args.rate_weight * y_bpp),
         'rd_stream_total': float(args.lpips_weight * row['lpips'] + args.dists_weight * row['dists'] + args.rate_weight * row['bpp']),
@@ -84,13 +93,13 @@ def eval_real_hard_objective(args, model, metrics, lut, ref, source, grid, retur
     latent, analysis = source
     codec = model.codec_model
     t = torch.full((1,), model.conditioning_timestep, dtype=torch.long, device=ref.device)
-    u32 = expand8(grid)
+    u32 = expand8(grid, analysis[0].shape[-2:])
     alloc = free.Allocation(codec, lut, 'oracle', u32)
     with patch.object(codec, 'training', False), \
          patch.object(codec.enc, 'forward', return_value=analysis), \
          alloc.attach(), model.network_context_manager:
-        x0, enc = model.forward_codec_unet(ref, latent, t, None)
-    rgb = free.rgb01(model.vae_decode_image(x0.float()))
+        x0, enc = free.forward_valid(model, ref, latent, t)
+    rgb = free.rgb01(model.vae_decode_image(x0.float())[..., :ref.shape[-2], :ref.shape[-1]])
     target = free.rgb01(ref)
     lp = float(metrics['lpips'](rgb, target).mean())
     di = float(metrics['dists'](rgb, target).mean())
@@ -106,18 +115,26 @@ def compute_ste_grid_grads(args, model, metrics, lut, ref, source, *,
                            rate_mode, distortion_mode):
     """在 u_grid=0 处计算 8×8 网格上的拆项梯度，并用统一权重组合总梯度。"""
     grid = torch.zeros((1, 1, 8, 8), device=ref.device, dtype=torch.float32, requires_grad=True)
-    u32 = expand8(grid)
+    u32 = expand8(grid, source[1][0].shape[-2:])
     real_rate = (rate_mode == 'ste_real')
+    padded = free.padded_for(model.codec_model, ref)
+    if padded is not ref:
+        height, width = ref.shape[-2:]
+        metrics = {key: (lambda rgb, target, metric=metric:
+                         metric(rgb[..., :height, :width], target[..., :height, :width]))
+                   for key, metric in metrics.items()}
 
     _p1, lp_p, di_p, enc_p, _a1 = s31.forward_one_pass(
-        model, metrics, lut, ref, source, 'oracle', u32, error_sign=1.0, real_ste_rate=real_rate)
+        model, metrics, lut, padded, source, 'oracle', u32, error_sign=1.0, real_ste_rate=real_rate)
     if distortion_mode == 'antithetic':
         _p2, lp_m, di_m, _e2, _a2 = s31.forward_one_pass(
-            model, metrics, lut, ref, source, 'oracle', u32, error_sign=-1.0, real_ste_rate=real_rate)
+            model, metrics, lut, padded, source, 'oracle', u32, error_sign=-1.0, real_ste_rate=real_rate)
         lp, di = 0.5 * (lp_p + lp_m), 0.5 * (di_p + di_m)
     else:
         lp, di = lp_p, di_p
     rt = enc_p['bpp_y']
+    if padded is not ref:
+        rt = rt * (padded.shape[-2] * padded.shape[-1] / (height * width))
 
     g_lp = torch.autograd.grad(lp, grid, retain_graph=True)[0].detach()
     g_di = torch.autograd.grad(di, grid, retain_graph=True)[0].detach()
@@ -181,7 +198,7 @@ def run_part_a(args, prepared):
             'lpips_float_vs_rgb8_diff': float(u0_hard['lpips'] - exp.native_row['lpips']),
             'dists_float_vs_rgb8_diff': float(u0_hard['dists'] - exp.native_row['dists']),
             'bpp_hard_y': float(u0_hard['rate']),
-            'actual_y_bpp': float(8.0 * exp.native_row['y_bytes'] / (512.0 ** 2)),
+            'actual_y_bpp': float(exp.native_row['y_bpp']),
         }
 
         # 1) 三种 STE 代理梯度（统一 1:1 感知权重 + 额外记录旧版 1.0:0.5）
@@ -302,7 +319,7 @@ def run_part_a(args, prepared):
         for s_val in step_stds:
             s_tag = f's{int(round(s_val * 1000)):03d}'
             for dname, dgrid in directions.items():
-                u32 = normalize_to_std(dgrid, s_val)
+                u32 = normalize_to_std(dgrid, s_val, exp.source[1][0].shape[-2:])
                 for ov in (0, 2):
                     lbl = f'{dname}_{s_tag}_{ov}B'
                     res = s31.measure_compact(exp, lbl, 'oracle', u32, ov)

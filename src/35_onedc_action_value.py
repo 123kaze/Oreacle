@@ -63,8 +63,10 @@ POLICY_MODES = ('argmax_gated', 'soft_gated')
 
 # ------------------------- 1. 因果概率先验摘要与正收益门控决策规则 -------------------------
 
-def extract_prob_summary_6ch(mu0, sigma0, grid_hw=(8, 8), scale_min=0.11):
-    """将解码端共享初始高斯先验 (mu0, sigma0) 压缩为 6 通道物理统计摘要并池化至 8×8。"""
+def extract_prob_summary_6ch(mu0, sigma0, grid_hw=None, scale_min=0.11):
+    """Pool decoder-visible Gaussian statistics onto the /64 semantic grid."""
+    if grid_hw is None:
+        grid_hw = (mu0.shape[-2] // 4, mu0.shape[-1] // 4)
     mu_f = mu0.detach().float()
     sig_f = sigma0.detach().float().clamp(min=scale_min)
     log_sig = torch.log(sig_f)
@@ -260,7 +262,7 @@ class ComposedDeployHead(nn.Module):
     @torch.no_grad()
     def forward(self, h, z, mu0=None, sigma0=None, prob6=None):
         grid, du = self._compose(h, z, mu0, sigma0, prob6)
-        offset = s32.expand8(grid)
+        offset = s32.expand8(grid, h.shape[-2:])
         # 原版 GainHead 在上采样之后裁剪。零动作必须复用其精确的浮点计算顺序。
         zero = (du == 0).all(dim=(-2, -1), keepdim=True)
         if bool(zero.any()):
@@ -319,9 +321,7 @@ def measure_causal_compact(args, exp, label, deploy_head, overhead):
     """使用 CausalPriorAllocation 执行真实落盘 0B/2B 编码、解码回环与比特级 verify_trace 校验。"""
     def encode_fn(scale):
         alloc = CausalPriorAllocation(exp.codec, exp.lut, deploy_head, scale)
-        with patch.object(exp.codec.enc, 'forward', return_value=exp.source[1]), \
-             alloc.attach(), exp.model.network_context_manager:
-            body, _ = exp.codec.encode(exp.ref, exp.source[0], 512, 512)
+        body = exp.encode_body(alloc)
         return s31.pack_compact(scale, body, overhead), alloc.prior.trace
 
     if overhead == 0:
@@ -345,6 +345,7 @@ def measure_causal_compact(args, exp, label, deploy_head, overhead):
     rate.verify_trace(trace, dec_alloc.prior.trace)
 
     row = exp.score(rgb, body, overhead)
+    fit.save_prediction(rgb, exp.out, f'{label}.png', exp.height, exp.width)
     if path.stat().st_size != row['actual_bytes']:
         raise RuntimeError('落盘文件长度不符')
     delta = trace['delta'].float()
@@ -560,7 +561,7 @@ def matched_shuffle(base_grid, du, seed, draws=128):
     # 只按上采样后整图标准差选置换，完全不看原图、标签或编码质量。保留完整动作多重集。
     gen = torch.Generator().manual_seed(seed)
     perms = torch.rand((draws, du.numel()), generator=gen).argsort(dim=1).to(du.device)
-    candidates = du.flatten()[perms].reshape(-1, 1, 8, 8)
+    candidates = du.flatten()[perms].reshape(-1, 1, *du.shape[-2:])
     target = s32.expand8(compose_residual_grid8(base_grid, du)).std(unbiased=False)
     maps = s32.expand8(compose_residual_grid8(base_grid, candidates))
     errors = (maps.std(dim=(-2, -1), unbiased=False).flatten() - target).abs()
@@ -924,7 +925,7 @@ def verify_smoke_reload(args, prepared, exp, item, base_net, policy):
     file = exp.out / 'probe.safetensors'
     cfg = save_deployment(file, head)
     restored = reload_deployment(file, device)
-    prior = s32b.extract_stage33_priors(prepared[1], prepared[4], exp.ref, exp.source, verify_causal=True)
+    prior = s32b.extract_stage33_priors(prepared[1], prepared[4], exp.padded_ref, exp.source, verify_causal=True)
     summary = extract_prob_summary_6ch(prior['mu0'], prior['sigma0'])
     torch.testing.assert_close(summary, item['prob6'].to(device), atol=1e-5, rtol=1e-5)
     grid = head(prior['h'], prior['z'], mu0=prior['mu0'], sigma0=prior['sigma0'])
