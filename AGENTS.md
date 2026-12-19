@@ -1,5 +1,7 @@
 # Repository Guidelines
 
+For the current OneDC research scope, evidence audit and experiment handoff, start with [research/README.md](research/README.md) and the experiment constraints in [CLAUDE.md](CLAUDE.md).
+
 ## Project Structure & Module Organization
 
 This repository is a Python proof of concept for entropy-guided spatially varying diffusion compression. The numbered scripts in `src/` cover Kodak dataset setup, CompressAI hyperprior diagnostics, spatial noise schedule comparisons, and latent denoiser training and evaluation. Kodak PNGs live in `data/kodak/`. Experiments write plots to `outputs/figures/` and JSON metrics to `outputs/results/`.
