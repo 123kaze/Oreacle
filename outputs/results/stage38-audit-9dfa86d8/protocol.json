@@ -1,0 +1,1515 @@
+{
+  "protocol": "38-3B-v1",
+  "identity_sha256": "3b8ad614607d3d69de1938613555a231885a093ddc61bbfc4376ab5e6b9fb53f",
+  "geometry": "native",
+  "methods": [
+    "Native",
+    "Antithetic",
+    "M2",
+    "R16",
+    "S16",
+    "Fixed4"
+  ],
+  "fixed": [
+    0,
+    6,
+    15,
+    8
+  ],
+  "rates": [
+    "1.8",
+    "2.9",
+    "4.6"
+  ],
+  "source_lambda": 1.8,
+  "zero_shot_transfer": [
+    "2.9",
+    "4.6"
+  ],
+  "banks": {
+    "R": "4d9a0ed3765b2ed0461fc59c4cf3802da4b5a2922cd53c5d0341aa67be24fe94",
+    "S": "0e84701035296592112f6571dbbf02db36c697d4b0d8893cdb1a55cc7c2ad56e"
+  },
+  "heads": {
+    "ckpt_m2_sha256": "2e7e6937d0c1f5cdc2b0f04a263d396528dcbb9640c0bce9e70b8faae6c07a5b",
+    "ckpt_antithetic_sha256": "a27ae853b537af6ad60d143aa7ac40251edd5fa7e4c081b9443a1d4a4f865106",
+    "ckpt_m2_json_sha256": "f377b18ec4d6b05e9fa08fa4db6f32cd27b7730ef82168efa601767d5da58c84"
+  },
+  "weights": {
+    "1.8": {
+      "model.safetensors": "29e56bdbc45a534dea56789fdb37d4a63fc82c937ac47a2828c961f62007b142",
+      "model_1.safetensors": "6b654bf0b4ce4b7b2091e08186a9106ec8a6d3228ee34dff9cd1c18cbda7dfa3"
+    },
+    "2.9": {
+      "model.safetensors": "4e8a83251f97207cf734af91f0ac9618d8fc34cfe0133e04fd31063ab2e34bb0",
+      "model_1.safetensors": "2c4275b5b020d76e00eddc277f91ccbfcfa6ff931af524333016319e81657dc1"
+    },
+    "4.6": {
+      "model.safetensors": "5986ca3ab874c886044a316dce72a6fff6d924fa1825c98a4455f84afe6614ee",
+      "model_1.safetensors": "6dd4dc0d02ae00d8b7b24bfcd4d8acbf043c72a33042f270afccd539144bc6f3"
+    }
+  },
+  "code": {
+    "17_onedc_baseline.py": "7c1f1d6faf7281f391a3a028ccbd77f23483bab8c97411ac6b1ba34332f146f2",
+    "18_onedc_spatial_prior.py": "6b296c0cc4b13fc3e2803c1b059d155b5e8bcead837230fb9f8d877b84072ca1",
+    "19_onedc_rate_matching.py": "bca1e51b5e2a4a51f75efcb46d4cebb81b49fc6fd19ed69f23997bce7d71fa51",
+    "20_onedc_image_finetune.py": "0e7eabaf5ae7574cbed8e95b4d3ec3750ef38fb8ef9d8a398b6a8f3b1926dcd1",
+    "22_onedc_semantic_allocation.py": "0363548450039fa874ae58022825de9ea786e0235c4c5b73b010aab97d5a4fa4",
+    "23_onedc_free_allocation.py": "6bd3c9207c5ce2cdc9eb27bf235d85130003c7c12ec7b9e3031162c394160d9e",
+    "24_onedc_oracle_trajectory.py": "ea1e47dffc5f95b261c12221a6700fb92b257a26fb146244df9d5b7b042e854f",
+    "25_onedc_oracle_maps.py": "7037266efe954b86db9cf00efc0fc4c4b26d37f1d9642c87893ca0d3bf3bdd7f",
+    "26_onedc_smooth_oracle.py": "23e13bb222411731a2264706c45577404a5b30a73fbab79c750224022f2d85dc",
+    "27_onedc_free_heads_v2.py": "bcfc8be3cbec170a20ef837f3a39f9c5fbf4e33429a7083c416d73c912ab1809",
+    "28_onedc_allocation_mechanism.py": "5399a5356cfcc2e0f03d38c49512df72f30e43acce6c8c8a40a0c6de7d1b4b31",
+    "29_onedc_diagnostic_branch.py": "baf078f11b6cc313eddbe045978753e6cbf55609c62a0b9c7413a264dfda0f6c",
+    "30_onedc_converge_hz.py": "46bf8138c41252857b6765fcf734a7dab7aa6c748e3e245641cb786b4315e467",
+    "31_onedc_objective_aligned.py": "d19bd2f478e184e872d99c75286381b301da146ca2a0a2dacfd8d2de2d0de137",
+    "32_onedc_grad_diagnosis.py": "c6106bf5faecfec8217e408738ce74f3c5370d23b914fc9576da54bd6c408b4a",
+    "32b_onedc_fd_pilot.py": "86bed77b01ba25da2c367d079474cc975b09a55b76a7dd2fb8bbde4ff32d5f35",
+    "33_onedc_overfit_and_shuffle.py": "8496b1c0740fd96dbb62df00f30bd048bce818d4cfef83dd19127ff926e99e0e",
+    "34_onedc_teacher_scaling.py": "c7b8e51dcca9533f965f130ed8a4f961a7f514888c435796962eddf0721c35c7",
+    "35_onedc_action_value.py": "730fb5481a1b8661f0485db23d326a19467ddf94de656ba89246fdaa377091df",
+    "35d_onedc_action_policy.py": "2f0bcff99d62664c9f556a3e4f0afc5727ecab7e4c74f30b179ca431d3863ad7",
+    "35e_onedc_rate_constrained_action_value.py": "5d3db9f993e9bcf4244dc6c228b6330116e976868d58bf07caf3e4de08161633",
+    "35f_onedc_cross_scale_action_value.py": "a5a5da800ba769875481aa0a5f16349ae6d17ab9199482f934550a42d41a0245",
+    "35g_onedc_macro_action_value.py": "fdd103ecc0c1b46338b4b0bb7b825b1f518ba3c096f2b9c8ea8725577fcf4e1d",
+    "36a_onedc_iterative_joint_rdo.py": "30668bca9de55199dfb09e9f1517e3d415b06fa10178115561ba9db1fd3ed94a",
+    "36b_onedc_structured_action_bank.py": "ad91957c13cb27a2fb6abc34223a62b3ced33904e1e70c303036e48732da3b2d",
+    "37b_onedc_causal_action_value.py": "830e65e61d443555f0a254d7774c058b64d2f77ff831056b643706e1e7c7ab8d",
+    "37b_onedc_policy.py": "09b886cdef86fe4cffcbc109042e8dd144fa6e15a246b91257c61d7388c0082f",
+    "38_onedc_benchmark.py": "9982d60da04c4aa49e61ea3d73f58a4390c9fd58e8f4b7c990100225455c198d",
+    "38_onedc_protocol.py": "605d92b732a9816950209e4a2be78a6e1ebc8a5dad9773e777d99cd0e86bc983"
+  },
+  "bd": "three points, PCHIP and piecewise linear log bpp on common distortion interval only",
+  "objective": "LPIPS + DISTS + checkpoint_lambda * actual_bpp",
+  "encode_time": "synchronized analysis + Native target encode paid once per method; all proxy/search/selection costs included; independent audit and PNG export excluded",
+  "run_lock_sha256": "9dfa86d8c74f788af93725fbd79c047a09de67cad4df4b872b3422a16a3d4574",
+  "images": [
+    {
+      "dataset": "Kodak",
+      "name": "kodim01.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "004a507bffa5f68a426cf10c614782a9db7eed10629ec8756644b5b6422b2801",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38000
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim02.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "3a7f3f70eae6bfd7d9ec1a8658bff1840f8e7b4faf615487295b1e89e1455877",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38001
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim03.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "1b0a957337ce570521593753c905a7b637bb4a2555ff5d78551e6ceaac0d2730",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38002
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim04.png",
+      "width": 512,
+      "height": 768,
+      "rgb_sha256": "1ae24b987d62ae60b0d98885c0f4386c9e223159d1ab65fbe675f549902c44df",
+      "crop_xywh": [
+        0,
+        0,
+        512,
+        768
+      ],
+      "save_png": true,
+      "seed": 38003
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim05.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "de12aface3c12352e89724e4980b33dc2a92e088979ce5033635d760beb72d00",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38004
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim06.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "b301f74c83f100007f55947812a2550601b3fb5a5e8b997b44f69f44cba1a584",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38005
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim07.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "c0001be41cdf110c41d0c361b1c150e2ef94d6d12f43ca7376b032b579467e18",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38006
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim08.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "32d2bfe018e9b20dbbb36d8f1083de5407eb5e9b1654e973199be4941bcff437",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38007
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim09.png",
+      "width": 512,
+      "height": 768,
+      "rgb_sha256": "6b40f359b0c11c9fc3ed67981b5893011592dcbf377a65c80bcbf588d86c4811",
+      "crop_xywh": [
+        0,
+        0,
+        512,
+        768
+      ],
+      "save_png": true,
+      "seed": 38008
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim10.png",
+      "width": 512,
+      "height": 768,
+      "rgb_sha256": "b17c59eb11f048775cf5967025bddf4ca91a4d29bb4a3b58a2d06b4f1df222c5",
+      "crop_xywh": [
+        0,
+        0,
+        512,
+        768
+      ],
+      "save_png": true,
+      "seed": 38009
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim11.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "40ecaf92473aee15449590bb6321f16d72fbdb19697728ca1565c69148cdd515",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38010
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim12.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "d8e72c00387888051df1b0c1ea7e92e26e8a18b0aca710f0856ebbae0cda5a5d",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38011
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim13.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "1afa15848609f07784aae95cbf73f254d0dd5b16cc2645f17cd28abbd495e605",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38012
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim14.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "40d6457cce2e646bfce89bec12a29b7c6a3cda291a18f74ff1ec6c2876fd6c5b",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38013
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim15.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "bef72664fabbfd8476f021c1a387a5f1270ad616daa67a6934b7ffed1495c251",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38014
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim16.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "fcfebf20dae7c1ead9567ef52655c5a0282fa117c79b8ef7a7a39c136867a9f6",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38015
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim17.png",
+      "width": 512,
+      "height": 768,
+      "rgb_sha256": "78ed465a052269c97a07ac75a1ddffb570e5523ef5f2eb67ad15340a12e1992e",
+      "crop_xywh": [
+        0,
+        0,
+        512,
+        768
+      ],
+      "save_png": true,
+      "seed": 38016
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim18.png",
+      "width": 512,
+      "height": 768,
+      "rgb_sha256": "016bc77cbfcf863893b5bd26968775f2c668a78f4a908033cf332b90c70e5382",
+      "crop_xywh": [
+        0,
+        0,
+        512,
+        768
+      ],
+      "save_png": true,
+      "seed": 38017
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim19.png",
+      "width": 512,
+      "height": 768,
+      "rgb_sha256": "0b8d59998d424772316d579ece201b4431bfbecf75da6a4df4c44d66bb831ffe",
+      "crop_xywh": [
+        0,
+        0,
+        512,
+        768
+      ],
+      "save_png": true,
+      "seed": 38018
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim20.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "ed49cf6afae30adb3c0d361bfba68d5385f8e66e0fb61bf8dd822390369c51a5",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38019
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim21.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "3acf4e9dc912cb5c0670f0aa7244d5108d69365cf84180171063f7b2c64af7bf",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38020
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim22.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "fe0cb7cba1cd3301a92516b753a4591fc8af38a1b57d87dc7feea2974a186afc",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38021
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim23.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "9305902457f985e6fd0bda4303e6533a84b18e392090b217c48e60cd71b7bad9",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38022
+    },
+    {
+      "dataset": "Kodak",
+      "name": "kodim24.png",
+      "width": 768,
+      "height": 512,
+      "rgb_sha256": "1d36a4dfdbee25c0c585a820e5c664d054a10dff77cf6d856dca7e9e8609dcde",
+      "crop_xywh": [
+        0,
+        0,
+        768,
+        512
+      ],
+      "save_png": true,
+      "seed": 38023
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0851.png",
+      "width": 2040,
+      "height": 1344,
+      "rgb_sha256": "17aa4915bfed8a08fd43407c0fab44e2e0400f93538906285a6d8f8b8e95c40b",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1344
+      ],
+      "save_png": true,
+      "seed": 38024
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0852.png",
+      "width": 2040,
+      "height": 1152,
+      "rgb_sha256": "26cc94ae51a5410b4949401440ed022aee55b7c8938ff8614aeb18d6a910720c",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1152
+      ],
+      "save_png": true,
+      "seed": 38025
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0853.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "b5bb4fe9654738c01c5eebbe60e6de7c969da4094507dd9addda3ee008f3b09d",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38026
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0855.png",
+      "width": 2040,
+      "height": 2040,
+      "rgb_sha256": "d995d8478d27ce07a9fe65930c103b5206366681839b2cd496a534c7cbbc3cc8",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        2040
+      ],
+      "save_png": false,
+      "seed": 38027
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0856.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "2e9f9a5aed82b4977d101ddff56ba57f3c3a12915025d31419ac9718fca4bf60",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38028
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0857.png",
+      "width": 2040,
+      "height": 1416,
+      "rgb_sha256": "02a37e31b58f39844efcb1b02dac1daf4b1006be034bf0ee969fb21f7ae6d5f2",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1416
+      ],
+      "save_png": false,
+      "seed": 38029
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0858.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "a3725c2e6d0ecfca4b695183f699678fa5014b4383f0c346568425f11baa8ac6",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38030
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0859.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "37c06478cd7be783d561a0793a0405167b6002d9795e730784f77eba4805030e",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38031
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0860.png",
+      "width": 2040,
+      "height": 1536,
+      "rgb_sha256": "b6035f84c3232d578b09cedf1a18c0c528ed20a051cdfa5e84e2858a9a3e90e5",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1536
+      ],
+      "save_png": false,
+      "seed": 38032
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0862.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "16299f4f9aa16a1928a3ba37de4855a120bf53550af143d6f98241be1defbc4a",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38033
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0863.png",
+      "width": 1500,
+      "height": 2040,
+      "rgb_sha256": "9983f278556929333cd6c7397e6cd99e275076f35ccdc33a951a73b91d6d0b73",
+      "crop_xywh": [
+        0,
+        0,
+        1500,
+        2040
+      ],
+      "save_png": false,
+      "seed": 38034
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0864.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "fd92fa5bf592c5a4cc7d7f5082dce7011f4c5a8f3b03a296cf2c830b9f48ca3b",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38035
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0865.png",
+      "width": 2040,
+      "height": 1536,
+      "rgb_sha256": "10e1aa1d6e6e20e6d42132d58a66557cae2ffd91c1cc257611d4410cc097d1ba",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1536
+      ],
+      "save_png": false,
+      "seed": 38036
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0866.png",
+      "width": 1356,
+      "height": 2040,
+      "rgb_sha256": "18122a4b89594e1a1d6496d23ee770db0fdb8ca779c018ca133527de1a11b799",
+      "crop_xywh": [
+        0,
+        0,
+        1356,
+        2040
+      ],
+      "save_png": false,
+      "seed": 38037
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0868.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "a9c1b4dcfa54efd6535ba9ccbeae401e0befd9afc53c6431592138feaa581e08",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38038
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0870.png",
+      "width": 2040,
+      "height": 1572,
+      "rgb_sha256": "4e1bab640455453d8407928b792facd3fcb8c7972a7c2568139ab66f3da6957c",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1572
+      ],
+      "save_png": false,
+      "seed": 38039
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0871.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "30dcf246b33866d96be7de685ab34d84e58e7feb82625b52a392d8ad356d84ad",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38040
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0872.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "a039d2c89745435a5ad28246e3ac7cd22c4dd4958afbd6dd5f6fbf4709d68248",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38041
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0874.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "342d11f204830d9d0db55886742ca593729d3881c0cb065cbbc235c050f670f5",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38042
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0876.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "2068fbaf927cd68c393a13a7049f4fa2108abfdc8aa6d44a2c4a535cca9bcdf5",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38043
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0878.png",
+      "width": 2040,
+      "height": 1740,
+      "rgb_sha256": "5bd9d8661e668c0ce80b8872e84ebdb4bd05472c844df4a2e29d958503ce27ad",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1740
+      ],
+      "save_png": false,
+      "seed": 38044
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0880.png",
+      "width": 1356,
+      "height": 2040,
+      "rgb_sha256": "4da4b490d843898eb63601bbcfd9385821e91582e4d6169245f5e12a04e3d7c4",
+      "crop_xywh": [
+        0,
+        0,
+        1356,
+        2040
+      ],
+      "save_png": false,
+      "seed": 38045
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0881.png",
+      "width": 2040,
+      "height": 1260,
+      "rgb_sha256": "48e7ed0cc537072f229dff95c582232958544f746a6d43f75aa12404e9c62783",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1260
+      ],
+      "save_png": false,
+      "seed": 38046
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0883.png",
+      "width": 2040,
+      "height": 1380,
+      "rgb_sha256": "b18c2e14d8279390e088e0f2ae5d21406cc710eeec15ba5244283d83df967ebc",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1380
+      ],
+      "save_png": false,
+      "seed": 38047
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0887.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "3b627a7562a526855454e895b1e3f971e1734486a837f3b7fe67a484b7fea93b",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38048
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0888.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "351bb595d5c5f460f8a1f6cb8dfd5336bbecbff3cc45d9b636a48a2b0bd0dd06",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38049
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0889.png",
+      "width": 2040,
+      "height": 1356,
+      "rgb_sha256": "f13bf243b3bbe7849835dbeec475c71d356cc3bd15f8dd2cfe672ee54ba7090d",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1356
+      ],
+      "save_png": false,
+      "seed": 38050
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0890.png",
+      "width": 2040,
+      "height": 1368,
+      "rgb_sha256": "1c98b61ce2141677db7ff0eeaa2b62fc0a816b73ec5d02acff18b3d9d74cd239",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1368
+      ],
+      "save_png": false,
+      "seed": 38051
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0892.png",
+      "width": 2040,
+      "height": 1284,
+      "rgb_sha256": "de0e5ea18a832051403a985e8865ff7db90579f34ee59c62b7ae574b396a5aa1",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1284
+      ],
+      "save_png": false,
+      "seed": 38052
+    },
+    {
+      "dataset": "DIV2K",
+      "name": "0894.png",
+      "width": 1356,
+      "height": 2040,
+      "rgb_sha256": "3881feff6f0c0e19f9b20e6c68b008a2a85c6c2d3c86e7352f095e7c54e02dc9",
+      "crop_xywh": [
+        0,
+        0,
+        1356,
+        2040
+      ],
+      "save_png": false,
+      "seed": 38053
+    },
+    {
+      "dataset": "CLIC",
+      "name": "alberto-montalesi-176097.png",
+      "width": 2048,
+      "height": 1363,
+      "rgb_sha256": "9b4f5cd86f58601b12c8ce17aa6f7d134615a7f388cfe0895a152a113cd5e2e8",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1363
+      ],
+      "save_png": true,
+      "seed": 38054
+    },
+    {
+      "dataset": "CLIC",
+      "name": "alejandro-escamilla-6.png",
+      "width": 2048,
+      "height": 1339,
+      "rgb_sha256": "728cf2e1298a169f53b39401eabb8b01c3bda45456569c1e7d79d91d8b9b093c",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1339
+      ],
+      "save_png": true,
+      "seed": 38055
+    },
+    {
+      "dataset": "CLIC",
+      "name": "ales-krivec-15949.png",
+      "width": 2048,
+      "height": 1188,
+      "rgb_sha256": "1ef2684134762076fc5bd28df5a3e6807de6e443716beba12588581014583e90",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1188
+      ],
+      "save_png": false,
+      "seed": 38056
+    },
+    {
+      "dataset": "CLIC",
+      "name": "alexander-shustov-73.png",
+      "width": 2048,
+      "height": 1361,
+      "rgb_sha256": "75dd2d2bb698c8392185688d651fa361ea23e811ab6e463ecc75c315d9de17ad",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1361
+      ],
+      "save_png": false,
+      "seed": 38057
+    },
+    {
+      "dataset": "CLIC",
+      "name": "allef-vinicius-109434.png",
+      "width": 2048,
+      "height": 1365,
+      "rgb_sha256": "eff9619cfe5df6fa4b3ebe61a42d380bffbd28b7f54cb01db4b8e20584c0343b",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1365
+      ],
+      "save_png": false,
+      "seed": 38058
+    },
+    {
+      "dataset": "CLIC",
+      "name": "amy-zhang-15940.png",
+      "width": 1632,
+      "height": 915,
+      "rgb_sha256": "d56848ff2c676757455c68c1e3331351b60bd534bdee6cb672a94e70483fb511",
+      "crop_xywh": [
+        0,
+        0,
+        1632,
+        915
+      ],
+      "save_png": false,
+      "seed": 38059
+    },
+    {
+      "dataset": "CLIC",
+      "name": "andrew-ruiz-376.png",
+      "width": 2048,
+      "height": 1361,
+      "rgb_sha256": "f65206c9867fadf95e69b478f682de796978f00dcd7fd3be8834fe81c7d51285",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1361
+      ],
+      "save_png": false,
+      "seed": 38060
+    },
+    {
+      "dataset": "CLIC",
+      "name": "benjamin-sloth-lindgreen-705.png",
+      "width": 2048,
+      "height": 1365,
+      "rgb_sha256": "2edd1175d5e15db6a233b501ea944f7d97c9de8aa1ac2b2cbbe30b596ed5ddf9",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1365
+      ],
+      "save_png": false,
+      "seed": 38061
+    },
+    {
+      "dataset": "CLIC",
+      "name": "casey-fyfe-999.png",
+      "width": 2048,
+      "height": 1360,
+      "rgb_sha256": "7dbca11bf95e6638fa2a92341455a3f37a7c6e95e6375bc588426629e29ccdad",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1360
+      ],
+      "save_png": false,
+      "seed": 38062
+    },
+    {
+      "dataset": "CLIC",
+      "name": "clem-onojeghuo-33741.png",
+      "width": 2048,
+      "height": 1365,
+      "rgb_sha256": "bf670b7c4c9661863a423c90df3253fe8ddf6679abfecb817d0ed643e09cba4d",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1365
+      ],
+      "save_png": false,
+      "seed": 38063
+    },
+    {
+      "dataset": "CLIC",
+      "name": "daniel-robert-405.png",
+      "width": 1500,
+      "height": 844,
+      "rgb_sha256": "3cb5380c740cac05352d89f7a5498eff08e3ceeb2e42bb89bba6c18b2ed1ba0d",
+      "crop_xywh": [
+        0,
+        0,
+        1500,
+        844
+      ],
+      "save_png": false,
+      "seed": 38064
+    },
+    {
+      "dataset": "CLIC",
+      "name": "davide-ragusa-716.png",
+      "width": 1945,
+      "height": 1292,
+      "rgb_sha256": "feafdff4ea80fdfd1ac6543c385a059dff5165635d5412a63a200e0a61d612c0",
+      "crop_xywh": [
+        0,
+        0,
+        1945,
+        1292
+      ],
+      "save_png": false,
+      "seed": 38065
+    },
+    {
+      "dataset": "CLIC",
+      "name": "dogancan-ozturan-395.png",
+      "width": 2040,
+      "height": 1360,
+      "rgb_sha256": "5def6b0e3eea4aeb7573ee30a43fced09d30e7ba20a9de106d4586b57a2a74c1",
+      "crop_xywh": [
+        0,
+        0,
+        2040,
+        1360
+      ],
+      "save_png": false,
+      "seed": 38066
+    },
+    {
+      "dataset": "CLIC",
+      "name": "felix-russell-saw-140699.png",
+      "width": 1750,
+      "height": 1166,
+      "rgb_sha256": "abec4c9482f42c17e57c6220182ec686b9aa679c6cb66832fbef23902447598a",
+      "crop_xywh": [
+        0,
+        0,
+        1750,
+        1166
+      ],
+      "save_png": false,
+      "seed": 38067
+    },
+    {
+      "dataset": "CLIC",
+      "name": "gian-reto-tarnutzer-45212.png",
+      "width": 2048,
+      "height": 1370,
+      "rgb_sha256": "91b0d68e984c40c0ae17222f2d94271ddbc749558a80d6ccd5930dbed922e227",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1370
+      ],
+      "save_png": false,
+      "seed": 38068
+    },
+    {
+      "dataset": "CLIC",
+      "name": "jared-erondu-21325.png",
+      "width": 2048,
+      "height": 1365,
+      "rgb_sha256": "02d1fa465603c7bb1036e7bea4b2e94fed44dd255d14894e858272f291a6f4e6",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1365
+      ],
+      "save_png": false,
+      "seed": 38069
+    },
+    {
+      "dataset": "CLIC",
+      "name": "jason-briscoe-149782.png",
+      "width": 2048,
+      "height": 1365,
+      "rgb_sha256": "d9dd2bc50828df1d1379276a9081953bdc68291a18a3ef4b24996dbb6b2ac4d3",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1365
+      ],
+      "save_png": false,
+      "seed": 38070
+    },
+    {
+      "dataset": "CLIC",
+      "name": "jeremy-cai-1174.png",
+      "width": 1936,
+      "height": 1220,
+      "rgb_sha256": "1fe49f4914ddb2881a95fc4b72fa25c6fb58712ac1960c44779aa228bf9345db",
+      "crop_xywh": [
+        0,
+        0,
+        1936,
+        1220
+      ],
+      "save_png": false,
+      "seed": 38071
+    },
+    {
+      "dataset": "CLIC",
+      "name": "juskteez-vu-1041.png",
+      "width": 1145,
+      "height": 1725,
+      "rgb_sha256": "a44ce091fcd998fc4ce05c00f1bfb0b9e96132140124ad2c8575fcf1e68f052f",
+      "crop_xywh": [
+        0,
+        0,
+        1145,
+        1725
+      ],
+      "save_png": false,
+      "seed": 38072
+    },
+    {
+      "dataset": "CLIC",
+      "name": "kazuend-28556.png",
+      "width": 2048,
+      "height": 1365,
+      "rgb_sha256": "7e2101dd79bfb74d5b7d7dbfe049c879b5072281d96dc522b95b385a78a7cd3d",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1365
+      ],
+      "save_png": false,
+      "seed": 38073
+    },
+    {
+      "dataset": "CLIC",
+      "name": "lobostudio-hamburg-75377.png",
+      "width": 2048,
+      "height": 1365,
+      "rgb_sha256": "796f9a9da9c3d33fca7719acbf4d4136ead85cf26aa7dff6cea39e4d8e90d442",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1365
+      ],
+      "save_png": false,
+      "seed": 38074
+    },
+    {
+      "dataset": "CLIC",
+      "name": "martin-wessely-211.png",
+      "width": 960,
+      "height": 640,
+      "rgb_sha256": "3d4c1c4e766e24779d48e9cb2c50b11b6c51d5a323f8690952c0bbd424547e03",
+      "crop_xywh": [
+        0,
+        0,
+        960,
+        640
+      ],
+      "save_png": false,
+      "seed": 38075
+    },
+    {
+      "dataset": "CLIC",
+      "name": "martyn-seddon-220.png",
+      "width": 2048,
+      "height": 1365,
+      "rgb_sha256": "729bd5208ee22673bf7e658b4e4d5a4e615d3ab002d146bede1c6d0424534a3a",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1365
+      ],
+      "save_png": false,
+      "seed": 38076
+    },
+    {
+      "dataset": "CLIC",
+      "name": "michael-durana-82941.png",
+      "width": 2048,
+      "height": 1365,
+      "rgb_sha256": "b2eb04f68267a316fe361d49126cfce90c89e1540894f9f2d45ca5f464a2fdf2",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1365
+      ],
+      "save_png": false,
+      "seed": 38077
+    },
+    {
+      "dataset": "CLIC",
+      "name": "mullermarc-184.png",
+      "width": 1158,
+      "height": 772,
+      "rgb_sha256": "e50449368e0d9ca1401f7087a074a798c0e6a4c60563b6108547dd7402e20ac3",
+      "crop_xywh": [
+        0,
+        0,
+        1158,
+        772
+      ],
+      "save_png": false,
+      "seed": 38078
+    },
+    {
+      "dataset": "CLIC",
+      "name": "nomao-saeki-33553.png",
+      "width": 2048,
+      "height": 1366,
+      "rgb_sha256": "b848815e3f71458a1b97e698645932a99f02ec20e60309827d60b40e7c428300",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1366
+      ],
+      "save_png": false,
+      "seed": 38079
+    },
+    {
+      "dataset": "CLIC",
+      "name": "paul-itkin-46101.png",
+      "width": 960,
+      "height": 604,
+      "rgb_sha256": "757b3426231f12d1c6642a2fc19b094d52592b0b006b682160ea8ab764a783df",
+      "crop_xywh": [
+        0,
+        0,
+        960,
+        604
+      ],
+      "save_png": false,
+      "seed": 38080
+    },
+    {
+      "dataset": "CLIC",
+      "name": "philipp-reiner-207.png",
+      "width": 1440,
+      "height": 900,
+      "rgb_sha256": "3e8515071d54bf9faf03ef9934d89bf5d3a1ab9c6640c6d2c556941c563993a6",
+      "crop_xywh": [
+        0,
+        0,
+        1440,
+        900
+      ],
+      "save_png": false,
+      "seed": 38081
+    },
+    {
+      "dataset": "CLIC",
+      "name": "philippe-wuyts-45997.png",
+      "width": 1922,
+      "height": 1281,
+      "rgb_sha256": "0416c9136b0fee3b04ba409ffc08991f0b873c3b60d2b5170be432c18f1a8c9d",
+      "crop_xywh": [
+        0,
+        0,
+        1922,
+        1281
+      ],
+      "save_png": false,
+      "seed": 38082
+    },
+    {
+      "dataset": "CLIC",
+      "name": "roberto-nickson-48063.png",
+      "width": 2048,
+      "height": 1365,
+      "rgb_sha256": "fb15b014664e6c52af544764bb200c4a2db203f3085aa52864bc233429979915",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1365
+      ],
+      "save_png": false,
+      "seed": 38083
+    },
+    {
+      "dataset": "CLIC",
+      "name": "schicka-307.png",
+      "width": 512,
+      "height": 384,
+      "rgb_sha256": "697c8b38f29a93fce3f0a1b3686d6c07f77b424e19484c834d87357c011b088c",
+      "crop_xywh": [
+        0,
+        0,
+        512,
+        384
+      ],
+      "save_png": false,
+      "seed": 38084
+    },
+    {
+      "dataset": "CLIC",
+      "name": "sergey-zolkin-1045.png",
+      "width": 2048,
+      "height": 1365,
+      "rgb_sha256": "aa05f68e993fffdcd2cfe990e79f70e9dec4f573a360885ac3358fc1350e4957",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1365
+      ],
+      "save_png": false,
+      "seed": 38085
+    },
+    {
+      "dataset": "CLIC",
+      "name": "sergey-zolkin-21232.png",
+      "width": 1542,
+      "height": 1028,
+      "rgb_sha256": "b99abbf2b7766cd582335f2e76b7a661fc0c0928b1fde07ac82342471172139e",
+      "crop_xywh": [
+        0,
+        0,
+        1542,
+        1028
+      ],
+      "save_png": false,
+      "seed": 38086
+    },
+    {
+      "dataset": "CLIC",
+      "name": "stefan-kunze-26931.png",
+      "width": 2048,
+      "height": 1367,
+      "rgb_sha256": "3f99670a1b049d0a1c65036558cc0ebccf0efc04215ed9024c35c0e7eea8c691",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1367
+      ],
+      "save_png": false,
+      "seed": 38087
+    },
+    {
+      "dataset": "CLIC",
+      "name": "thong-vo-428.png",
+      "width": 1264,
+      "height": 790,
+      "rgb_sha256": "b92ee716c1b65aa0f66743e7804d67a629bfa3d1b930aaf749cf946d63c7bbb0",
+      "crop_xywh": [
+        0,
+        0,
+        1264,
+        790
+      ],
+      "save_png": false,
+      "seed": 38088
+    },
+    {
+      "dataset": "CLIC",
+      "name": "todd-quackenbush-222.png",
+      "width": 720,
+      "height": 439,
+      "rgb_sha256": "528b3ca5450e0dbdf5bb23432237591304ffe4c0ed1b605f5b353157c91cee49",
+      "crop_xywh": [
+        0,
+        0,
+        720,
+        439
+      ],
+      "save_png": false,
+      "seed": 38089
+    },
+    {
+      "dataset": "CLIC",
+      "name": "todd-quackenbush-27493.png",
+      "width": 2048,
+      "height": 1033,
+      "rgb_sha256": "b9274836ec377bb5a0917c305fac348cf433c2b6e750bdb5a835f3898ad5a517",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1033
+      ],
+      "save_png": false,
+      "seed": 38090
+    },
+    {
+      "dataset": "CLIC",
+      "name": "veeterzy-82537.png",
+      "width": 2048,
+      "height": 1366,
+      "rgb_sha256": "0e0d7e7ae7aec037e5d08b97a3b42c77aea8d6919ff657f8ad3064ad3a4f52f5",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1366
+      ],
+      "save_png": false,
+      "seed": 38091
+    },
+    {
+      "dataset": "CLIC",
+      "name": "vita-vilcina-3055.png",
+      "width": 1848,
+      "height": 1224,
+      "rgb_sha256": "0e78926f282dad584164b84ffcf53634c7a1800b48e8c3107d1ca6fb6b91b723",
+      "crop_xywh": [
+        0,
+        0,
+        1848,
+        1224
+      ],
+      "save_png": false,
+      "seed": 38092
+    },
+    {
+      "dataset": "CLIC",
+      "name": "wojciech-szaturski-3611.png",
+      "width": 1988,
+      "height": 1325,
+      "rgb_sha256": "ce0173311a21aa2b50cb3addfdd584156ed46762657e555174f9dc85eddd48d1",
+      "crop_xywh": [
+        0,
+        0,
+        1988,
+        1325
+      ],
+      "save_png": false,
+      "seed": 38093
+    },
+    {
+      "dataset": "CLIC",
+      "name": "zugr-108.png",
+      "width": 2048,
+      "height": 1365,
+      "rgb_sha256": "31112658b6dae293d5b021cdf0bfa3341a05b481b744b977d1975178cb318e42",
+      "crop_xywh": [
+        0,
+        0,
+        2048,
+        1365
+      ],
+      "save_png": false,
+      "seed": 38094
+    }
+  ],
+  "redaction": "Source path removed. Original run lock hash is a provenance identifier, not the hash of this export."
+}
