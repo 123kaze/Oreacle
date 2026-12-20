@@ -12,7 +12,7 @@
 - Stage 38 冻结三档官方模型（λ=1.8、2.9、4.6），在 95 张原图上比较六种方法。Stage 39 仅对已有候选记录事后回放；Stage 41 在新的 60 张来源上真实编码验证。
 - [Stage 42](../Stage42.md) 在另 60 张原图上完成同操作预算对照。主种子相对全局搜索三率配对平均 ΔJ = −0.004267，95% 区间 [−0.004942, −0.003583]，60/60 张源图平均改善。相同操作次数不是等时保证；实测两臂搜索时间接近，空间搜索有更多不同的码率可行重建。
 - 三点 BD-rate 需共同失真支持区间，报告 PCHIP 与 log-linear；同一原图的三码率属于重复测量。真实码流审计、数值复算和独立感知评价各自提供不同证据。
-- Kodak 保留为测试集。Stage 31 已用过全部 800 张 DIV2K 训练源图。独立性以实际历史与 RGB 身份筛查范围为限。LPIPS 和 DISTS 已用于候选选择，独立感知及人类偏好仍待验证。先完成必要的同预算与独立评价，再按结果收敛论文主张。
+- Kodak 保留为测试集。Stage 31 已用过全部 800 张 DIV2K 训练源图。独立性以实际历史与 RGB 身份筛查范围为限。LPIPS 和 DISTS 已用于候选选择；Stage 43 的 PieAPP 结果对主种子相对 Global14 为 Δ −0.000542、95% 区间 [−0.012168, +0.010807]，跨零。它是独立指标验证，不是人类主观实验。
 
 ## 从哪里开始
 
@@ -23,6 +23,7 @@
 | Stage 37B/38 冻结协议及结果 | [Stage37B_38.md](../Stage37B_38.md) |
 | Stage 39 回放、Stage 41 多种子确认及独立评价计划 | [Stage39_41.md](../Stage39_41.md) |
 | Stage 42 同操作预算对照、时间与复算 | [Stage42.md](../Stage42.md) |
+| Stage 43 独立感知评价协议、结果与限制 | [Stage43.md](../Stage43.md) |
 | Stage 38 公开数值复算包 | [README.txt](../outputs/results/stage38-audit-9dfa86d8/README.txt) |
 | 完整运行环境和实验入口 | [CLAUDE.md](../CLAUDE.md) 与 [AGENTS.md](../AGENTS.md) |
 | 当前确认与同预算脚本 | [Stage 41](../src/41_onedc_confirmation.py)、[Stage 42](../src/42_onedc_budget_matched.py) |
