@@ -2,6 +2,10 @@
 
 All Python runtimes, packages, caches (`uv`, `pip`, `torch`, `matplotlib`), datasets, and outputs live strictly inside this directory. **Zero global pollution.**
 
+## Research status
+
+Start with the [research index](research/README.md), [evidence ledger](research/evidence.md) and [experiment handoff](research/handoff.md). [Stage 42b](Stage42b.md) replays existing OneDC candidates without measuring runtime. The [eight-image DiffEIC pilot](Stage44.md) found mixed metric directions; the [30-image replication](research/handoff.md#stage-44b) has verified inputs, not results.
+
 ## Quick Usage
 ```bash
 source env.sh
