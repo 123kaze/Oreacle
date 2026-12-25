@@ -15,6 +15,7 @@
 | Stage 44 DiffEIC pilot | [Stage 44](../Stage44.md)；固定 8 张来源，8/8 三臂完整码流、解码和后选择指标完成 | EntropySQ02 相对 UniformSQ02 有 6/8 在 ±8B 匹配带；matched-6 的 LPIPS/MS-SSIM/PSNR 均值变差，DISTS/PieAPP 均值改善。跨指标、跨数据集混合，不能声称架构泛化。归档和复核详情见 E44/V-20261220-03。 |
 | [Stage 44b](#stage-44b) | 另选 15 + 15 张图，已逐张核验原图；未完成 GPU 复验 | 先验证运行和评分脚本、冻结新锁，再做单图与 30 图运行。 |
 | [Stage 45](#stage-45) | 60 图 × 3 档、四臂搜索、900 份最终码流均已核验；队列退出码 0 | [正式报告](../Stage45.md)。同源图机制消融，不是新测试集。保留冻结归档，不原位重跑。 |
+| [Stage 46](#stage-46) | Q14 四臂筛选对照已分段验收，原队列退出 1，保留 171 条并另锁补跑 9 条，补跑退出 0 | [正式报告](../Stage46.md)。按 `segment.complete.json` 核对来源与合并归档，不把失败目录当作已完成运行。 |
 
 ## Stage 41 已完成材料
 
@@ -51,10 +52,79 @@ shasum -a 256 "$checkdir/sources-44b.json"
 
 正式归档 `stage45-equal-budget-v1-0e9eDXBk/` 已完成，保留在实验主机。见[报告中的锁和按档复核命令](../Stage45.md#归档与复核)。`results/complete.json` 关联三份 `results/<λ>/complete.json` 和 `results/summary.json`；每档包含 60 个 `<dataset>/<stem>/record.json` 以及每张图的 Native 和四臂最终 `.bin`。只读复核使用原运行目录中的 `src/45_audit.py <λ>`，不要在原目录中运行队列或重新生成汇总。
 
-[五个新增文件](../src/stage45/) 作为一组保存，**不能直接在仓库的 `src/stage45/` 下运行**。冻结快照中的相对路径按主机布局解析，不做格式化或路径替换。源码整理时，`45_codec.py` 和 `smoke_reference.py` 分别与运行时记录的 SHA-256 `98c5cd722533b015f4c213dff0ec73ab606a66cd9a25fdd14296c6c967e3a21c`、`bb3bc59cf4c5f3a3ceecfd08c2f5f4540ed7ff729ed6291fb57048421e443732` 一致；`45_run.py`、`45_audit.py`、`queue.sh` 保留当时传至主机的脚本文本。再次使用前按原锁 `code` 表逐项检查文件，不把 Git 快照视作完整运行归档。
+[五个新增文件](../src/stage45/) 作为一组保存，**不能直接在仓库的 `src/stage45/` 下运行**。冻结快照中的相对路径按主机布局解析，不做格式化或路径替换。2026-12-25 复核 Stage 46 依赖时，五个文件的 SHA-256 已全部与主机锁中的 `code` 表核对一致。主机隔离目录 `stage45-recovery-NTd7yYiH/recompute/` 重算出的 `summary.json` 和 `complete.json` 与正式归档逐字节一致。Git 快照不等于完整运行归档。
 
 如需独立复验，以下仅描述已完成实验的环境约束，不代表已获得重跑授权：
 
 1. 主机根下保留 `runtime/bin/python`、冻结 OneDC、三档模型、VAE 和指标资产。`queue.sh` 固定了离线缓存路径。需有 `stage41-confirm-v1-fFaBdL/` 的输入及 `stage42-budget-v1-20261219/` 的完整冻结归档。Stage 38 的两个 helper 使用上面的 `82da2c1` 版本。
 2. `stage45-budget-smoke-BnKI16fF/` 是在 Stage 41 两图上运行 `budget.py` 后生成的原始参考档，`complete.json` SHA-256 为 `e9ef509e29c7820d6ed6dcabc1a2ff910b14cfcb30a6a3fa7c9338908e563998`。`smoke_reference.py` 是该脚本的副本；单有脚本不能替代 runner 要求的计划、两份原记录及 Native 码流。记录含实测时间，重新生成的烟测不能冒充原摘要。
 3. 新实验必须在同一主机根下建**全新**运行目录。将 Stage 42 的 `inputs/` 复制为新目录的 `inputs/`，`results/locked.json` 复制为新目录的 `parent42.json`，将其冻结 `src/*.py` 和上述五个新增文件放入新目录同一层 `src/`，另建空 `results/`。不要复制当前仓库所有 `src/*.py`。在新目录内运行 `bash src/queue.sh`，依次冻结、重放独立烟测、跑三档并分档核验，最后汇总。任何依赖或协议变更都须另立新锁，不能跳过门禁。
+
+## Stage 46
+
+[Stage 46 报告及文件摘要](../Stage46.md#归档与复核)对应**分段完成**的归档。以下目录在实验主机同一根目录下，不能相互覆盖：
+
+- `stage46-q14-screen-v1-TbYEGnQn/`：原队列 `queue.exit=1`。保留失败日志、171 条完整记录，以及缺少 `record.json` 的 `results/4.6/CLICMobile/CLICMobile_21/`。不要在其中续写或补完成标记。
+- `stage46-q113-diagnostic-3LKxq9IY/`：[replay.py](../src/stage46/diagnostic/replay.py) 在这个目录根部，`plan.json` 和 `diagnostic.json` 只记录单候选诊断。
+- `stage46-tail9-v1-ILRainuS/`：正式合并归档，`segment.exit=0`。`segment.lock.json` 固定继承文件、原始失败、九条待跑身份和[补跑驱动](../src/stage46/recovery/)；两份驱动原在运行目录根部，不属于 `src/`。`segment.complete.json` 关联两锁、启动标记、合并汇总、总清单及三档清单。`results/<λ>/<dataset>/<stem>/` 含一份记录、五个最终 `.bin` 和 `spatial_offsets.npy`，另有两张工程检查图的 `gate/`。
+
+[七个实验文件](../src/stage46/) 在主机上与 Stage 45 锁定的 40 份脚本同层，合计 `src/` 下 47 份。保留 `inputs/`、`parent42.json` 和上述 Stage 45 正式及烟测归档；只读审计会查父记录、Native 码流、清单及烟测计划。GPU 实验还依赖 Stage 41 输入、Stage 42 完整归档、模型和原离线环境。仓库的 `recovery/` 与 `diagnostic/` 只是历史脚本的分类，不要把它们加入冻结源码表或当作通用续跑工具。
+
+### 只读核对分段来源和结果
+
+仅在可信实验主机上，将 `RUN` 设为上述 `stage46-tail9-v1-ILRainuS/` 的绝对路径。使用原 Python 和 NumPy，不需加载模型。先核对分段来源，再用冻结脚本按档审计；按档审计本身不核对补跑来源。
+
+```bash
+set -eu
+: "${RUN:?set RUN to the completed Stage 46 segment archive}"
+cd "$RUN"
+py=../runtime/bin/python
+"$py" -I -B - <<'PY'
+import hashlib, json
+from pathlib import Path
+
+def sha(p):
+    with Path(p).open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+def read(p):
+    return json.loads(Path(p).read_bytes())
+
+assert sha('segment.complete.json') == '6efbe15fdb2cde3613d9562b26b1770fda0cb6a50f5f064df4ca3ae2dddc3353'
+m = read('segment.complete.json')
+assert Path('segment.exit').read_text().strip() == '0'
+assert sha('segment.started.json') == m['start_marker']
+assert sha('segment.lock.json') == m['segment_lock']
+p = read('segment.lock.json')
+assert sha('results/locked.json') == p['scientific_lock'] == m['scientific_lock']
+assert sha('results/summary.json') == m['combined_summary']
+assert sha('results/complete.json') == m['combined_manifest']
+assert all(sha(f'results/{r}/complete.json') == h for r, h in m['rate_markers'].items())
+assert all(sha(Path('src')/k) == h for k, h in read('results/locked.json')['code'].items())
+assert all(sha(k) == h for k, h in p['driver'].items())
+old = Path('..') / p['failed_run']
+assert (old/'queue.exit').read_text().strip() == '1'
+assert sha(old/'queue.log') == p['failed_log'] == m['original_failure_log']
+assert all(sha(old/k) == h == sha(k) for k, h in p['retained'].items())
+partial = Path('results/4.6/CLICMobile/CLICMobile_21')
+assert not (old/partial/'record.json').exists()
+assert all(sha(old/partial/k) == h == sha(partial/k) for k, h in p['aborted_files_not_imported'].items())
+diag = Path('../stage46-q113-diagnostic-3LKxq9IY')
+assert sha(diag/'diagnostic.json') == p['historical_diagnosis_only']
+assert sha(diag/'replay.py') == read(diag/'plan.json')['diagnostic']
+rows = [read(f) for f in Path('results').glob('*/*/*/record.json')]
+assert len(rows) == 180
+pending = {(p['rate'], i['source']['name']) for i in p['pending']}
+assert len(pending) == 9
+for row in rows:
+    new = (row['rate'], row['source']['name']) in pending
+    assert row.get('recovery_segment') == (m['segment_lock'] if new else None)
+print('Segment provenance OK')
+PY
+"$py" -I -B src/46_tests.py
+for rate in 1.8 2.9 4.6; do
+  "$py" -I -B src/46_audit.py "$rate"
+done
+```
+
+预期测试 `PASS`，每档 `OFFLINE GATE PASS` 和 `OFFLINE AUDIT PASS`（60 条记录、300 个最终文件、3,360 个候选）。**不要在已完成目录中执行队列、补跑驱动、诊断脚本或无参数的 `46_audit.py`**；无参数模式会独占创建汇总与完成文件。若需重新生成统计，只在另建的隔离目录用相同冻结文件和依赖复算，不改动三份历史归档。

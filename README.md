@@ -8,6 +8,8 @@ Start with the [research index](research/README.md), [evidence ledger](research/
 
 [Stage 45](Stage45.md) retests global and spatial search on the same 60 Stage 42 sources using a shared FP32 step path and equal operation counts. With the finer Q14 grid, spatial search reduced the three-rate mean objective on 55/60 sources (paired ΔJ −0.002763, 95% CI [−0.003347, −0.002196]). The [source snapshot](src/stage45/) requires the frozen experiment environment and archives; see the [handoff](research/handoff.md#stage-45).
 
+[Stage 46](Stage46.md) tests whether the 14 global candidates were too concentrated near the byte target. Broader Q14 scale coverage improved global search, but the original spatial search still achieved lower mean J on 53/60 sources (paired ΔJ −0.002046, 95% CI [−0.002692, −0.001428]). The [source snapshot](src/stage46/) and [audit instructions](research/handoff.md#stage-46) distinguish the 171 retained records from the nine measured under a separate recovery lock.
+
 ## Quick Usage
 ```bash
 source env.sh
