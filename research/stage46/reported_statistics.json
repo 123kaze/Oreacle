@@ -1,0 +1,1606 @@
+{
+  "bd_rate": [
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Global-Diverse",
+      "metric": "lpips",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -1.016186162390215,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -2.114200759257649,
+          0.08087362894421349
+        ]
+      },
+      "log_linear": {
+        "mean": -1.1770669574259822,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -2.246644667357672,
+          -0.14581078960993643
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Global-Diverse",
+      "metric": "lpips",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -0.3678359325253989,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.8243639310715404,
+          0.09554917950087942
+        ]
+      },
+      "log_linear": {
+        "mean": -0.29476491365243346,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.7006801051394308,
+          0.13160700138704767
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Global-Diverse",
+      "metric": "lpips",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -0.692011047457807,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.282400312908775,
+          -0.09868178573729813
+        ]
+      },
+      "log_linear": {
+        "mean": -0.7359159355392079,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.303206032325107,
+          -0.17669842572406094
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Global-Diverse",
+      "metric": "dists",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -5.318995202734362,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -9.35050333786494,
+          -1.7857118974081796
+        ]
+      },
+      "log_linear": {
+        "mean": -5.130173030045811,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -8.557211528687825,
+          -1.974465710016276
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Global-Diverse",
+      "metric": "dists",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -5.994074384696908,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -7.899832263519128,
+          -3.9404979286877673
+        ]
+      },
+      "log_linear": {
+        "mean": -6.298533748839389,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -7.841688136904478,
+          -4.700972727501275
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Global-Diverse",
+      "metric": "dists",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -5.656534793715634,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -7.85738600220928,
+          -3.6208921186127503
+        ]
+      },
+      "log_linear": {
+        "mean": -5.7143533894426,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -7.556276720671263,
+          -3.955124202064812
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Global-Diverse",
+      "metric": "lpips",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -1.0917044629734725,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -2.144032179945343,
+          -0.0010643727011363578
+        ]
+      },
+      "log_linear": {
+        "mean": -1.257778076417792,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -2.2300745888162634,
+          -0.24882139002200576
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Global-Diverse",
+      "metric": "lpips",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -0.6221496011898423,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.9796206417361552,
+          -0.2759098762409493
+        ]
+      },
+      "log_linear": {
+        "mean": -0.5551901482909476,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.850290547337786,
+          -0.2621529079645931
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Global-Diverse",
+      "metric": "lpips",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -0.8569270320816573,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.4155920408354645,
+          -0.27605454182734585
+        ]
+      },
+      "log_linear": {
+        "mean": -0.9064841123543698,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.4180409420407476,
+          -0.38476570393780873
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Global-Diverse",
+      "metric": "dists",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -8.972986013205581,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -12.727244959503361,
+          -6.038961870952148
+        ]
+      },
+      "log_linear": {
+        "mean": -8.140570712213455,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -11.325071132285933,
+          -5.413012709910127
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Global-Diverse",
+      "metric": "dists",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -6.273943906279507,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -8.173792164873648,
+          -4.421214189068617
+        ]
+      },
+      "log_linear": {
+        "mean": -6.4749249999931795,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -8.118984277126787,
+          -4.933424011182703
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Global-Diverse",
+      "metric": "dists",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -7.6234649597425435,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -9.69119131271001,
+          -5.859965214395078
+        ]
+      },
+      "log_linear": {
+        "mean": -7.307747856103317,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -9.094934163347588,
+          -5.706285427299068
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Global-Nearest",
+      "metric": "lpips",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -1.8608567587135003,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -3.2201474975042546,
+          -0.5464776970443422
+        ]
+      },
+      "log_linear": {
+        "mean": -1.8901946078089145,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -3.1722608536805725,
+          -0.6578467073806162
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Global-Nearest",
+      "metric": "lpips",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -0.4048168429146049,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.8595508871479931,
+          0.05540161420147647
+        ]
+      },
+      "log_linear": {
+        "mean": -0.3387602240902391,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.7384910246037644,
+          0.07796873782511347
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Global-Nearest",
+      "metric": "lpips",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -1.1328368008140526,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.8423207930922816,
+          -0.43749210163909674
+        ]
+      },
+      "log_linear": {
+        "mean": -1.1144774159495767,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.7852560185022994,
+          -0.45977460249379337
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Global-Nearest",
+      "metric": "dists",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -7.225611438610461,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -10.864022027471568,
+          -4.037949989989159
+        ]
+      },
+      "log_linear": {
+        "mean": -7.276790488555187,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -10.286273311349712,
+          -4.555029012915355
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Global-Nearest",
+      "metric": "dists",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -5.982358566381701,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -7.879589218809718,
+          -4.015364891923834
+        ]
+      },
+      "log_linear": {
+        "mean": -6.254570475195218,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -7.801242926282378,
+          -4.679610559851702
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Global-Nearest",
+      "metric": "dists",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -6.603985002496081,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -8.583249053250885,
+          -4.726271736678765
+        ]
+      },
+      "log_linear": {
+        "mean": -6.7656804818752025,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -8.43145090238843,
+          -5.194967788467327
+        ]
+      }
+    },
+    {
+      "method": "Global-Diverse",
+      "reference": "Global-Nearest",
+      "metric": "lpips",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -0.8523878058264113,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.5396994137043396,
+          -0.2307374131337553
+        ]
+      },
+      "log_linear": {
+        "mean": -0.7265191809996745,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.4028174873699266,
+          -0.11551659313135663
+        ]
+      }
+    },
+    {
+      "method": "Global-Diverse",
+      "reference": "Global-Nearest",
+      "metric": "lpips",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -0.037409104771681384,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.1564297468493578,
+          0.06941591020342136
+        ]
+      },
+      "log_linear": {
+        "mean": -0.04437976480665851,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.14584860607647204,
+          0.05337843670159733
+        ]
+      }
+    },
+    {
+      "method": "Global-Diverse",
+      "reference": "Global-Nearest",
+      "metric": "lpips",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -0.4448984552990463,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.7962248657648068,
+          -0.1245830666591701
+        ]
+      },
+      "log_linear": {
+        "mean": -0.3854494729031665,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.7287623675689612,
+          -0.0736993705307652
+        ]
+      }
+    },
+    {
+      "method": "Global-Diverse",
+      "reference": "Global-Nearest",
+      "metric": "dists",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -2.128455858915632,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -4.168445594669968,
+          -0.20780314834650954
+        ]
+      },
+      "log_linear": {
+        "mean": -2.380000495728295,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -4.100309730984902,
+          -0.7638855651412326
+        ]
+      }
+    },
+    {
+      "method": "Global-Diverse",
+      "reference": "Global-Nearest",
+      "metric": "dists",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": 0.01972975142905565,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.3434630714466509,
+          0.362232533085281
+        ]
+      },
+      "log_linear": {
+        "mean": 0.05063261709270079,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.32203203586503215,
+          0.4292859418889369
+        ]
+      }
+    },
+    {
+      "method": "Global-Diverse",
+      "reference": "Global-Nearest",
+      "metric": "dists",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -1.0543630537432882,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -2.099740316018513,
+          -0.07758292137325881
+        ]
+      },
+      "log_linear": {
+        "mean": -1.1646839393177972,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -2.0427400271895237,
+          -0.33915183314560987
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Spatial-Nearest",
+      "metric": "lpips",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -0.05809744454699323,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.35942574463294,
+          1.223693396571842
+        ]
+      },
+      "log_linear": {
+        "mean": -0.06621003992508694,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.1796965352679663,
+          1.0205709563236591
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Spatial-Nearest",
+      "metric": "lpips",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -0.25622230187488565,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.6478166304141114,
+          0.1585982383415641
+        ]
+      },
+      "log_linear": {
+        "mean": -0.2621219840614211,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.6319624856967812,
+          0.10931622175513747
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Spatial-Nearest",
+      "metric": "lpips",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -0.15715987321093944,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.839431396058625,
+          0.5287914166419949
+        ]
+      },
+      "log_linear": {
+        "mean": -0.16416601199325404,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.7492183208120097,
+          0.41156722702034215
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Spatial-Nearest",
+      "metric": "dists",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -3.6774582446821724,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -6.737535199959398,
+          -1.0492799980208356
+        ]
+      },
+      "log_linear": {
+        "mean": -3.0217878902488065,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -5.585047183195583,
+          -0.6700900576939994
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Spatial-Nearest",
+      "metric": "dists",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -0.12651121692378195,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.3832950320942987,
+          1.1193551410657172
+        ]
+      },
+      "log_linear": {
+        "mean": -0.030938037381842066,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.017801861808001,
+          0.987163785268443
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Spatial-Nearest",
+      "metric": "dists",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -1.9019847308029771,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -3.541190078923059,
+          -0.45839492686581623
+        ]
+      },
+      "log_linear": {
+        "mean": -1.5263629638153242,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -2.8768747672538595,
+          -0.24737672645073044
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Native",
+      "metric": "lpips",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -4.067553381765022,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -5.396187355386415,
+          -2.7476502979227377
+        ]
+      },
+      "log_linear": {
+        "mean": -4.151006804658177,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -5.395024647408457,
+          -2.9376715806681863
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Native",
+      "metric": "lpips",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -0.8470958515346726,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.3132126093925742,
+          -0.4134826110098301
+        ]
+      },
+      "log_linear": {
+        "mean": -0.8017198143888089,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.1828700334169444,
+          -0.443843085957486
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Native",
+      "metric": "lpips",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -2.457324616649847,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -3.162143490980112,
+          -1.7675487645704773
+        ]
+      },
+      "log_linear": {
+        "mean": -2.476363309523493,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -3.125898594844091,
+          -1.8430795877085149
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Native",
+      "metric": "dists",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -17.999965749751677,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -22.28555888577399,
+          -14.656527862169922
+        ]
+      },
+      "log_linear": {
+        "mean": -17.34744631334653,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -21.005290493039006,
+          -14.232310044865859
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Native",
+      "metric": "dists",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -9.515038058695472,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -11.466286510850635,
+          -7.5733345953197935
+        ]
+      },
+      "log_linear": {
+        "mean": -9.4374592761312,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -11.090699400482817,
+          -7.757097278378581
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Diverse",
+      "reference": "Native",
+      "metric": "dists",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -13.757501904223574,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -16.13454229736764,
+          -11.836970286212722
+        ]
+      },
+      "log_linear": {
+        "mean": -13.392452794738865,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -15.373054855140179,
+          -11.60541161454595
+        ]
+      }
+    },
+    {
+      "method": "Global-Diverse",
+      "reference": "Native",
+      "metric": "lpips",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -3.004291124475026,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -4.083150737166609,
+          -1.9758661979399708
+        ]
+      },
+      "log_linear": {
+        "mean": -2.9386535878804874,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -3.931950245807022,
+          -1.9594092494736277
+        ]
+      }
+    },
+    {
+      "method": "Global-Diverse",
+      "reference": "Native",
+      "metric": "lpips",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -0.2245763778254034,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.47082213501784015,
+          -0.004124653429967541
+        ]
+      },
+      "log_linear": {
+        "mean": -0.24632396767345038,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.46577569856096024,
+          -0.050098462861286185
+        ]
+      }
+    },
+    {
+      "method": "Global-Diverse",
+      "reference": "Native",
+      "metric": "lpips",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -1.6144337511502147,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -2.1625903080752398,
+          -1.0881630956255748
+        ]
+      },
+      "log_linear": {
+        "mean": -1.592488777776969,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -2.0989885774519985,
+          -1.0971857740934134
+        ]
+      }
+    },
+    {
+      "method": "Global-Diverse",
+      "reference": "Native",
+      "metric": "dists",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -10.232226746116572,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -13.487497802515048,
+          -7.453676336674296
+        ]
+      },
+      "log_linear": {
+        "mean": -10.329418662202013,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -13.043616515954515,
+          -8.021764912273209
+        ]
+      }
+    },
+    {
+      "method": "Global-Diverse",
+      "reference": "Native",
+      "metric": "dists",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -3.530768158871002,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -5.057210788509587,
+          -2.2280897828398905
+        ]
+      },
+      "log_linear": {
+        "mean": -3.2638645502508967,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -4.525733440135157,
+          -2.1790547213375104
+        ]
+      }
+    },
+    {
+      "method": "Global-Diverse",
+      "reference": "Native",
+      "metric": "dists",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -6.881497452493787,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -8.613523423956716,
+          -5.30929628315392
+        ]
+      },
+      "log_linear": {
+        "mean": -6.796641606226455,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -8.241155702242134,
+          -5.501876354798394
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Native",
+      "metric": "lpips",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -3.9615919871124348,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -5.55457397197217,
+          -2.4288268035687426
+        ]
+      },
+      "log_linear": {
+        "mean": -4.0485409890946675,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -5.49432071757235,
+          -2.6620787462001796
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Native",
+      "metric": "lpips",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -0.5929710671186708,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.1101863676622452,
+          -0.06648456739257402
+        ]
+      },
+      "log_linear": {
+        "mean": -0.5416176599988235,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.9846826211804337,
+          -0.07271623341936587
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Native",
+      "metric": "lpips",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -2.277281527115553,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -3.0998805465308745,
+          -1.4550495522413562
+        ]
+      },
+      "log_linear": {
+        "mean": -2.2950793245467453,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -3.0424444128147554,
+          -1.5515707958891154
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Native",
+      "metric": "dists",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -14.699998868843945,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -18.80770982293151,
+          -11.112303755033054
+        ]
+      },
+      "log_linear": {
+        "mean": -14.608165258648151,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -18.020129858572048,
+          -11.516883720402033
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Native",
+      "metric": "dists",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -9.240911581954252,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -11.1656804122321,
+          -7.306726390405818
+        ]
+      },
+      "log_linear": {
+        "mean": -9.264849676696132,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -10.923069727434436,
+          -7.59951006570659
+        ]
+      }
+    },
+    {
+      "method": "Spatial-Nearest",
+      "reference": "Native",
+      "metric": "dists",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -11.9704552253991,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -14.237278636462129,
+          -9.962432430284661
+        ]
+      },
+      "log_linear": {
+        "mean": -11.936507467672142,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -13.800479679632042,
+          -10.179502312009959
+        ]
+      }
+    },
+    {
+      "method": "Global-Nearest",
+      "reference": "Native",
+      "metric": "lpips",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -2.1421933774668287,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -3.03841275745855,
+          -1.3347843125811885
+        ]
+      },
+      "log_linear": {
+        "mean": -2.2079680183157415,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -2.985055673478065,
+          -1.470183611785699
+        ]
+      }
+    },
+    {
+      "method": "Global-Nearest",
+      "reference": "Native",
+      "metric": "lpips",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -0.18719350462887285,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.4358108953642069,
+          0.0168387750350356
+        ]
+      },
+      "log_linear": {
+        "mean": -0.20194288844934102,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.425451681187624,
+          -0.022293805427112
+        ]
+      }
+    },
+    {
+      "method": "Global-Nearest",
+      "reference": "Native",
+      "metric": "lpips",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -1.1646934410478509,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.623114496864287,
+          -0.743833468049128
+        ]
+      },
+      "log_linear": {
+        "mean": -1.2049554533825413,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -1.6080451132522124,
+          -0.8246949364525996
+        ]
+      }
+    },
+    {
+      "method": "Global-Nearest",
+      "reference": "Native",
+      "metric": "dists",
+      "dataset": "BSDS500",
+      "pchip": {
+        "mean": -8.34537101559902,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -11.056318700645939,
+          -5.9784574095800025
+        ]
+      },
+      "log_linear": {
+        "mean": -8.197077878379314,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -10.397538241931356,
+          -6.236226676276743
+        ]
+      }
+    },
+    {
+      "method": "Global-Nearest",
+      "reference": "Native",
+      "metric": "dists",
+      "dataset": "CLICMobile",
+      "pchip": {
+        "mean": -3.5467107655988324,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -5.129206635677224,
+          -2.199403696131676
+        ]
+      },
+      "log_linear": {
+        "mean": -3.310140450256443,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -4.619810457944681,
+          -2.173147813688117
+        ]
+      }
+    },
+    {
+      "method": "Global-Nearest",
+      "reference": "Native",
+      "metric": "dists",
+      "dataset": "macro",
+      "pchip": {
+        "mean": -5.946040890598926,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -7.478147334923461,
+          -4.5703831192098505
+        ]
+      },
+      "log_linear": {
+        "mean": -5.753609164317878,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -7.004385418876921,
+          -4.587202226476204
+        ]
+      }
+    }
+  ],
+  "comparisons": {
+    "primary_SN_GD": {
+      "BSDS500": {
+        "mean": -0.002707980086636447,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.003972464340794787,
+          -0.00150877197055438
+        ],
+        "source_wins": 26,
+        "ties": 0,
+        "workpoint_wins": 57
+      },
+      "CLICMobile": {
+        "mean": -0.0013842797465433816,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.001676667503093671,
+          -0.001090702448935531
+        ],
+        "source_wins": 27,
+        "ties": 0,
+        "workpoint_wins": 74
+      },
+      "macro": {
+        "mean": -0.0020461299165899145,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.0026922147391054366,
+          -0.0014275874069117557
+        ],
+        "source_wins": 53,
+        "ties": 0,
+        "workpoint_wins": 131
+      }
+    },
+    "SD_GD": {
+      "BSDS500": {
+        "mean": -0.0037596150099946796,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.004911198336349661,
+          -0.002632632448844143
+        ],
+        "source_wins": 27,
+        "ties": 0,
+        "workpoint_wins": 65
+      },
+      "CLICMobile": {
+        "mean": -0.001484774747469719,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.0017792874593250678,
+          -0.0011939004205709246
+        ],
+        "source_wins": 29,
+        "ties": 0,
+        "workpoint_wins": 75
+      },
+      "macro": {
+        "mean": -0.0026221948787322,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.003219315174704745,
+          -0.0020373394386915184
+        ],
+        "source_wins": 56,
+        "ties": 0,
+        "workpoint_wins": 140
+      }
+    },
+    "SN_GN": {
+      "BSDS500": {
+        "mean": -0.004131663140512607,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.005262819203449972,
+          -0.0030493104734885157
+        ],
+        "source_wins": 27,
+        "ties": 0,
+        "workpoint_wins": 69
+      },
+      "CLICMobile": {
+        "mean": -0.0013949743767958914,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.001709849520246312,
+          -0.0010883675614622036
+        ],
+        "source_wins": 28,
+        "ties": 0,
+        "workpoint_wins": 73
+      },
+      "macro": {
+        "mean": -0.0027633187586542486,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.0033472924782692276,
+          -0.00219606377800895
+        ],
+        "source_wins": 55,
+        "ties": 0,
+        "workpoint_wins": 142
+      }
+    },
+    "GD_GN": {
+      "BSDS500": {
+        "mean": -0.001423683053876159,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.002047367922267709,
+          -0.0008217516644753645
+        ],
+        "source_wins": 23,
+        "ties": 0,
+        "workpoint_wins": 61
+      },
+      "CLICMobile": {
+        "mean": -1.0694630252509727e-05,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -7.428178786510814e-05,
+          4.910664773598306e-05
+        ],
+        "source_wins": 11,
+        "ties": 10,
+        "workpoint_wins": 18
+      },
+      "macro": {
+        "mean": -0.0007171888420643341,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.0010271196561371112,
+          -0.00041559036632093525
+        ],
+        "source_wins": 34,
+        "ties": 10,
+        "workpoint_wins": 79
+      }
+    },
+    "SD_SN": {
+      "BSDS500": {
+        "mean": -0.0010516349233582326,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.0019162109880945346,
+          -0.000201587235603483
+        ],
+        "source_wins": 18,
+        "ties": 0,
+        "workpoint_wins": 53
+      },
+      "CLICMobile": {
+        "mean": -0.00010049500092633725,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.0002362296034567042,
+          3.130039322962772e-05
+        ],
+        "source_wins": 18,
+        "ties": 0,
+        "workpoint_wins": 46
+      },
+      "macro": {
+        "mean": -0.000576064962142285,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.0010151383687788441,
+          -0.00014840719390460237
+        ],
+        "source_wins": 36,
+        "ties": 0,
+        "workpoint_wins": 99
+      }
+    },
+    "interaction": {
+      "BSDS500": {
+        "mean": 0.0003720481305179262,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.000639219820460614,
+          0.001452512864756292
+        ],
+        "source_wins": 14,
+        "ties": 0,
+        "workpoint_wins": 47
+      },
+      "CLICMobile": {
+        "mean": -8.98003706738275e-05,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.0002305599300646342,
+          4.548020241252768e-05
+        ],
+        "source_wins": 17,
+        "ties": 0,
+        "workpoint_wins": 46
+      },
+      "macro": {
+        "mean": 0.00014112387992204934,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.0003731902430042129,
+          0.000684258526661985
+        ],
+        "source_wins": 31,
+        "ties": 0,
+        "workpoint_wins": 93
+      }
+    },
+    "spatial_main": {
+      "BSDS500": {
+        "mean": -0.003945639075253643,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.00496285764499347,
+          -0.0029580751541076647
+        ],
+        "source_wins": 27,
+        "ties": 0,
+        "workpoint_wins": 71
+      },
+      "CLICMobile": {
+        "mean": -0.0014398745621328054,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.0017368545313551913,
+          -0.0011473372350679467
+        ],
+        "source_wins": 29,
+        "ties": 0,
+        "workpoint_wins": 76
+      },
+      "macro": {
+        "mean": -0.002692756818693224,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.003220264017079065,
+          -0.002182347493979814
+        ],
+        "source_wins": 56,
+        "ties": 0,
+        "workpoint_wins": 147
+      }
+    },
+    "diverse_main": {
+      "BSDS500": {
+        "mean": -0.0012376589886171953,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.0017689907497993472,
+          -0.0007058949630137096
+        ],
+        "source_wins": 25,
+        "ties": 0,
+        "workpoint_wins": 65
+      },
+      "CLICMobile": {
+        "mean": -5.559481558942286e-05,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.00013577409448350226,
+          1.9939827113057044e-05
+        ],
+        "source_wins": 17,
+        "ties": 0,
+        "workpoint_wins": 46
+      },
+      "macro": {
+        "mean": -0.0006466269021033092,
+        "valid": 10000,
+        "invalid": 0,
+        "ci95": [
+          -0.000912761377940507,
+          -0.0003829128505005499
+        ],
+        "source_wins": 42,
+        "ties": 0,
+        "workpoint_wins": 111
+      }
+    }
+  }
+}
