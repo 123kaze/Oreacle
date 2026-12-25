@@ -6,6 +6,8 @@ All Python runtimes, packages, caches (`uv`, `pip`, `torch`, `matplotlib`), data
 
 Start with the [research index](research/README.md), [evidence ledger](research/evidence.md) and [experiment handoff](research/handoff.md). [Stage 42b](Stage42b.md) replays existing OneDC candidates without measuring runtime. The [eight-image DiffEIC pilot](Stage44.md) found mixed metric directions; the [30-image replication](research/handoff.md#stage-44b) has verified inputs, not results.
 
+[Stage 45](Stage45.md) retests global and spatial search on the same 60 Stage 42 sources using a shared FP32 step path and equal operation counts. With the finer Q14 grid, spatial search reduced the three-rate mean objective on 55/60 sources (paired ΔJ −0.002763, 95% CI [−0.003347, −0.002196]). The [source snapshot](src/stage45/) requires the frozen experiment environment and archives; see the [handoff](research/handoff.md#stage-45).
+
 ## Quick Usage
 ```bash
 source env.sh

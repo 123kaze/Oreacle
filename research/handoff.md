@@ -1,6 +1,6 @@
 # 研究断点与接手顺序
 
-状态日期：2026-12-24。
+状态日期：2026-12-25。
 
 ## 当前断点
 
@@ -14,6 +14,7 @@
 | Stage 43 独立感知评价 | [PieAPP 报告](../Stage43.md)；三档 60/60，队列退出码 0，1,080/1,080 个评分与 RGB8 指纹核验通过 | 主种子相对 Global14 ΔPieAPP = −0.000542，95% 区间 [−0.012168, +0.010807]，跨零；PieAPP 支持弱方向性一致，不构成稳定显著收益。 |
 | Stage 44 DiffEIC pilot | [Stage 44](../Stage44.md)；固定 8 张来源，8/8 三臂完整码流、解码和后选择指标完成 | EntropySQ02 相对 UniformSQ02 有 6/8 在 ±8B 匹配带；matched-6 的 LPIPS/MS-SSIM/PSNR 均值变差，DISTS/PieAPP 均值改善。跨指标、跨数据集混合，不能声称架构泛化。归档和复核详情见 E44/V-20261220-03。 |
 | [Stage 44b](#stage-44b) | 另选 15 + 15 张图，已逐张核验原图；未完成 GPU 复验 | 先验证运行和评分脚本、冻结新锁，再做单图与 30 图运行。 |
+| [Stage 45](#stage-45) | 60 图 × 3 档、四臂搜索、900 份最终码流均已核验；队列退出码 0 | [正式报告](../Stage45.md)。同源图机制消融，不是新测试集。保留冻结归档，不原位重跑。 |
 
 ## Stage 41 已完成材料
 
@@ -45,3 +46,15 @@ shasum -a 256 "$checkdir/sources-44b.json"
 **下一步**：另行完成并验证 30 图运行与评分脚本；不要直接使用八图 runner。新目录中先冻结代码、模型、来源和分析规则，再以 `BSDS500_04` 做单图 smoke。全量运行须复现首图三臂码流和 RGB8 摘要，完成后再评分。不得覆盖 `pilot03`。
 
 拟沿用 Stage 44 单速率及 ±8 B 匹配规则，以 PieAPP 为主指标，PSNR、LPIPS、DISTS、MS-SSIM 为次指标。保留全部 30 张并分别报告匹配子集、各数据集及其匹配子集；计划按源图配对 bootstrap 10,000 次（种子 44030，双侧 95% 百分位区间）。这不是已完成的分析或多速率 BD-rate 证据。
+
+## Stage 45
+
+正式归档 `stage45-equal-budget-v1-0e9eDXBk/` 已完成，保留在实验主机。见[报告中的锁和按档复核命令](../Stage45.md#归档与复核)。`results/complete.json` 关联三份 `results/<λ>/complete.json` 和 `results/summary.json`；每档包含 60 个 `<dataset>/<stem>/record.json` 以及每张图的 Native 和四臂最终 `.bin`。只读复核使用原运行目录中的 `src/45_audit.py <λ>`，不要在原目录中运行队列或重新生成汇总。
+
+[五个新增文件](../src/stage45/) 作为一组保存，**不能直接在仓库的 `src/stage45/` 下运行**。冻结快照中的相对路径按主机布局解析，不做格式化或路径替换。源码整理时，`45_codec.py` 和 `smoke_reference.py` 分别与运行时记录的 SHA-256 `98c5cd722533b015f4c213dff0ec73ab606a66cd9a25fdd14296c6c967e3a21c`、`bb3bc59cf4c5f3a3ceecfd08c2f5f4540ed7ff729ed6291fb57048421e443732` 一致；`45_run.py`、`45_audit.py`、`queue.sh` 保留当时传至主机的脚本文本。再次使用前按原锁 `code` 表逐项检查文件，不把 Git 快照视作完整运行归档。
+
+如需独立复验，以下仅描述已完成实验的环境约束，不代表已获得重跑授权：
+
+1. 主机根下保留 `runtime/bin/python`、冻结 OneDC、三档模型、VAE 和指标资产。`queue.sh` 固定了离线缓存路径。需有 `stage41-confirm-v1-fFaBdL/` 的输入及 `stage42-budget-v1-20261219/` 的完整冻结归档。Stage 38 的两个 helper 使用上面的 `82da2c1` 版本。
+2. `stage45-budget-smoke-BnKI16fF/` 是在 Stage 41 两图上运行 `budget.py` 后生成的原始参考档，`complete.json` SHA-256 为 `e9ef509e29c7820d6ed6dcabc1a2ff910b14cfcb30a6a3fa7c9338908e563998`。`smoke_reference.py` 是该脚本的副本；单有脚本不能替代 runner 要求的计划、两份原记录及 Native 码流。记录含实测时间，重新生成的烟测不能冒充原摘要。
+3. 新实验必须在同一主机根下建**全新**运行目录。将 Stage 42 的 `inputs/` 复制为新目录的 `inputs/`，`results/locked.json` 复制为新目录的 `parent42.json`，将其冻结 `src/*.py` 和上述五个新增文件放入新目录同一层 `src/`，另建空 `results/`。不要复制当前仓库所有 `src/*.py`。在新目录内运行 `bash src/queue.sh`，依次冻结、重放独立烟测、跑三档并分档核验，最后汇总。任何依赖或协议变更都须另立新锁，不能跳过门禁。
